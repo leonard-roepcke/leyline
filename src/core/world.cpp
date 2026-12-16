@@ -105,7 +105,10 @@ static float falloff(float radius, float dist) {
 }
 
 std::vector<LightSource> lightSources(const World& world) {
-    std::vector<LightSource> sources{{world.player, 4.5F}};
+    std::vector<LightSource> sources;
+    if (!playerDead(world)) {
+        sources.push_back({world.player, 4.5F});
+    }
     for (const auto& [tile, structure] : world.structures) {
         const float radius = sourceRadius(structure);
         if (radius > 0.0F) {
@@ -146,23 +149,49 @@ bool canPlace(const World& world, const Placement& placement) {
     return lightAt(world, tileCenter(placement.tile)) > 0.05F;
 }
 
-int ticksToPulse(const World& world) {
-    if (world.tick < firstPulse) {
-        return static_cast<int>(firstPulse - world.tick);
+Rules rulesFor(Difficulty difficulty) {
+    switch (difficulty) {
+    case Difficulty::Easy:
+        return {0.7F, 0.7F, 0.6F, 0.85F, 3 * 60 * ticksPerSecond, 75 * ticksPerSecond};
+    case Difficulty::Hard:
+        return {1.4F, 1.4F, 1.5F, 1.15F, 90 * ticksPerSecond, 45 * ticksPerSecond};
+    default:
+        return {1.0F, 1.0F, 1.0F, 1.0F, firstPulse, pulsePeriod};
     }
-    return pulsePeriod - static_cast<int>((world.tick - firstPulse) % pulsePeriod);
 }
 
-static Vec findSpawn(std::uint64_t seed) {
+bool playerDead(const World& world) {
+    return world.playerHp <= 0.0F;
+}
+
+int pulsePeriodOf(const World& world) {
+    return rulesFor(world.difficulty).pulsePeriod;
+}
+
+int firstPulseOf(const World& world) {
+    return rulesFor(world.difficulty).firstPulse;
+}
+
+int ticksToPulse(const World& world) {
+    const int first = firstPulseOf(world);
+    const int period = pulsePeriodOf(world);
+    if (world.tick < first) {
+        return static_cast<int>(first - world.tick);
+    }
+    return period - static_cast<int>((world.tick - first) % period);
+}
+
+Vec spawnPosition(std::uint64_t seed) {
     const std::optional<Tile> spawn = searchRings(
         {0, 0}, 40, [seed](Tile tile) { return baseTerrain(seed, tile) == Terrain::Ground; });
     return tileCenter(spawn.value_or(Tile{0, 0}));
 }
 
-World newWorld(std::uint64_t seed) {
+World newWorld(std::uint64_t seed, Difficulty difficulty) {
     World world;
     world.seed = seed;
-    world.player = findSpawn(seed);
+    world.difficulty = difficulty;
+    world.player = spawnPosition(seed);
     for (const Rune rune : {Rune::Fire, Rune::Earth, Rune::Split}) {
         world.knowledge.runes[static_cast<int>(rune)] = true;
     }

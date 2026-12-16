@@ -92,7 +92,8 @@ static void drawKnowledge(const World& world) {
 static void drawPulseRing(const World& world, Vector2 screen, float time) {
     const Vector2 center{screen.x - 64.0F, 64.0F};
     const float remaining = static_cast<float>(ticksToPulse(world));
-    const float period = static_cast<float>(world.tick < firstPulse ? firstPulse : pulsePeriod);
+    const float period = static_cast<float>(
+        world.tick < firstPulseOf(world) ? firstPulseOf(world) : pulsePeriodOf(world));
     const float progress = 1.0F - remaining / period;
     const bool imminent = remaining < 10.0F * ticksPerSecond;
     DrawCircleV(center, 44.0F, panelFill);

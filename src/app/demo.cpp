@@ -98,7 +98,7 @@ World demoWorld(std::uint64_t seed) {
     world = layOut(std::move(world), well);
     world.player = tileCenter({well.col + 1, well.row + 2});
     world = addCreatures(std::move(world), well);
-    world.tick = firstPulse - 20 * ticksPerSecond;
+    world.tick = firstPulseOf(world) - 20 * ticksPerSecond;
     return world;
 }
 

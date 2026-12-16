@@ -10,7 +10,7 @@
 
 namespace ley {
 
-inline constexpr int eventKinds = 9;
+inline constexpr int eventKinds = 11;
 
 struct ToneSpec {
     float startHz;

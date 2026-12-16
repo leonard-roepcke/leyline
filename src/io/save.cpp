@@ -5,7 +5,7 @@
 
 namespace ley {
 
-static constexpr std::uint32_t magic = 0x3159454CU;
+static constexpr std::uint32_t magic = 0x3259454CU;
 
 namespace {
 
@@ -45,6 +45,7 @@ struct Writer {
         put(creature.hp);
         put(creature.maxHp);
         put(creature.slowTicks);
+        put(creature.kind);
     }
 };
 
@@ -94,6 +95,7 @@ struct Reader {
         creature.hp = get<float>();
         creature.maxHp = get<float>();
         creature.slowTicks = get<int>();
+        creature.kind = get<CreatureKind>();
         return creature;
     }
 
@@ -142,6 +144,9 @@ void putHeaderInplace(Writer& writer, const World& world) {
     writer.put(world.knowledge);
     writer.put(world.recipes);
     writer.put(world.wave);
+    writer.put(world.difficulty);
+    writer.put(world.playerHp);
+    writer.put(world.deadTicks);
 }
 
 void getHeaderInplace(Reader& reader, World& world) {
@@ -151,6 +156,9 @@ void getHeaderInplace(Reader& reader, World& world) {
     world.knowledge = reader.get<Knowledge>();
     world.recipes = reader.get<std::array<Recipe, glyphSlots>>();
     world.wave = reader.get<int>();
+    world.difficulty = reader.get<Difficulty>();
+    world.playerHp = reader.get<float>();
+    world.deadTicks = reader.get<int>();
 }
 
 void putCollectionsInplace(Writer& writer, const World& world) {

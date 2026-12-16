@@ -92,20 +92,64 @@ static Vec spawnPoint(const World& world, int index) {
     return {center.px + std::cos(angle) * reach, center.py + std::sin(angle) * reach};
 }
 
+struct KindStats {
+    float hp;
+    float speed;
+    float damage;
+};
+
+static KindStats kindStats(CreatureKind kind) {
+    switch (kind) {
+    case CreatureKind::Brute:
+        return {3.0F, 0.6F, 2.5F};
+    case CreatureKind::Wisp:
+        return {0.5F, 2.0F, 0.6F};
+    default:
+        return {1.0F, 1.0F, 1.0F};
+    }
+}
+
+CreatureKind waveMember(int wave, int index) {
+    if (wave >= 4 && index % 5 == 0) {
+        return CreatureKind::Brute;
+    }
+    if (wave >= 6 && index % 4 == 1) {
+        return CreatureKind::Wisp;
+    }
+    return CreatureKind::Shade;
+}
+
+int waveSize(int wave, Difficulty difficulty) {
+    const float base = (2.0F + 1.5F * static_cast<float>(wave)) * rulesFor(difficulty).countScale;
+    return std::clamp(static_cast<int>(std::lround(base)), 1, 40);
+}
+
+float waveHp(int wave, Difficulty difficulty) {
+    const auto level = static_cast<float>(wave);
+    return (8.0F + 3.0F * level + 0.35F * level * level) * rulesFor(difficulty).hpScale;
+}
+
 World runDarkness(World world) {
-    const bool pulse = world.tick >= firstPulse && (world.tick - firstPulse) % pulsePeriod == 0;
+    const int first = firstPulseOf(world);
+    const bool pulse = world.tick >= first && (world.tick - first) % pulsePeriodOf(world) == 0;
     if (!pulse || world.structures.empty()) {
         return world;
     }
     world.wave += 1;
-    const int count = std::min(2 + world.wave * 2, 40);
-    const float hp = 8.0F + static_cast<float>(world.wave) * 4.0F;
-    for (int i = 0; i < count; ++i) {
-        world.creatures.push_back({spawnPoint(world, i), hp, hp, 0});
+    const float hp = waveHp(world.wave, world.difficulty);
+    for (int i = 0; i < waveSize(world.wave, world.difficulty); ++i) {
+        const CreatureKind kind = waveMember(world.wave, i);
+        const float scaled = hp * kindStats(kind).hp;
+        world.creatures.push_back({spawnPoint(world, i), scaled, scaled, 0, kind});
     }
     world.events.push_back({EventKind::Pulse, world.player, Element::Raw});
     return world;
 }
+
+struct Goal {
+    Vec pos;
+    std::optional<Tile> tile;
+};
 
 static std::optional<Tile> creatureTarget(const World& world, Vec pos) {
     std::optional<Tile> best;
@@ -121,8 +165,24 @@ static std::optional<Tile> creatureTarget(const World& world, Vec pos) {
     return best;
 }
 
+static std::optional<Goal> creatureGoal(const World& world, Vec pos) {
+    const std::optional<Tile> tile = creatureTarget(world, pos);
+    const float playerDist = distance(pos, world.player);
+    const bool huntPlayer = !playerDead(world) && playerDist < 7.0F &&
+                            (!tile || playerDist < distance(pos, tileCenter(*tile)));
+    if (huntPlayer) {
+        return Goal{world.player, std::nullopt};
+    }
+    if (tile) {
+        return Goal{tileCenter(*tile), tile};
+    }
+    return std::nullopt;
+}
+
 static float creatureSpeed(const World& world, const Creature& creature) {
-    float speed = 0.03F;
+    const float growth = 1.0F + std::min(0.4F, 0.03F * static_cast<float>(world.wave));
+    float speed =
+        0.03F * growth * kindStats(creature.kind).speed * rulesFor(world.difficulty).speedScale;
     if (creature.slowTicks > 0) {
         speed *= 0.4F;
     }
@@ -132,31 +192,56 @@ static float creatureSpeed(const World& world, const Creature& creature) {
     return speed;
 }
 
+static float creatureDamage(const World& world, const Creature& creature) {
+    return (1.0F + static_cast<float>(world.wave) * 0.05F) * kindStats(creature.kind).damage *
+           rulesFor(world.difficulty).damageScale;
+}
+
+static World bite(World world, const Creature& creature, const Goal& goal) {
+    const float damage = creatureDamage(world, creature);
+    if (!goal.tile) {
+        world.playerHp -= 0.4F * damage;
+        return world;
+    }
+    Structure& victim = world.structures.at(*goal.tile);
+    victim.hp -= 0.25F * damage;
+    victim.energy *= victim.kind == Kind::Beacon ? 0.995F : 1.0F;
+    return world;
+}
+
+static World checkPlayerDeath(World world, bool wasAlive) {
+    if (wasAlive && playerDead(world)) {
+        world.playerHp = 0.0F;
+        world.events.push_back({EventKind::PlayerDied, world.player, Element::Raw});
+    }
+    return world;
+}
+
 World moveCreatures(World world) {
-    std::vector<Tile> destroyed;
+    const bool wasAlive = !playerDead(world);
     const std::vector<LightSource> sources = lightSources(world);
-    for (Creature& creature : world.creatures) {
+    for (std::size_t i = 0; i < world.creatures.size(); ++i) {
+        Creature creature = world.creatures[i];
         creature.hp -= 0.01F * lightFrom(sources, creature.pos);
-        const std::optional<Tile> target = creatureTarget(world, creature.pos);
-        if (!target) {
-            continue;
-        }
-        const Vec goal = tileCenter(*target);
-        if (distance(creature.pos, goal) > 0.8F) {
-            creature.pos = moveToward(creature.pos, goal, creatureSpeed(world, creature));
+        const std::optional<Goal> goal = creatureGoal(world, creature.pos);
+        if (goal && distance(creature.pos, goal->pos) > 0.8F) {
+            creature.pos = moveToward(creature.pos, goal->pos, creatureSpeed(world, creature));
             creature.slowTicks = std::max(0, creature.slowTicks - 1);
-            continue;
+        } else if (goal) {
+            world = bite(std::move(world), creature, *goal);
         }
-        Structure& victim = world.structures.at(*target);
-        victim.hp -= 0.25F * (1.0F + static_cast<float>(world.wave) * 0.05F);
-        victim.energy *= victim.kind == Kind::Beacon ? 0.995F : 1.0F;
-        if (victim.hp <= 0.0F) {
-            destroyed.push_back(*target);
+        world.creatures[i] = creature;
+    }
+    std::vector<Tile> destroyed;
+    for (const auto& [tile, structure] : world.structures) {
+        if (structure.hp <= 0.0F) {
+            destroyed.push_back(tile);
         }
     }
     for (const Tile tile : destroyed) {
         world = removeStructure(std::move(world), tile, EventKind::Destroyed);
     }
+    world = checkPlayerDeath(std::move(world), wasAlive);
     std::erase_if(world.creatures, [&world](const Creature& creature) {
         if (creature.hp > 0.0F) {
             return false;

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 
 #include "core/systems.hpp"
@@ -62,7 +63,31 @@ static World editRecipe(World world, const RecipeEdit& edit) {
     return world;
 }
 
+static Vec respawnPoint(const World& world) {
+    std::optional<Vec> best;
+    float bestDist = 0.0F;
+    for (const auto& [tile, structure] : world.structures) {
+        const float dist = distance(world.player, tileCenter(tile));
+        if (structure.kind == Kind::Beacon && (!best || dist < bestDist)) {
+            best = tileCenter(tile);
+            bestDist = dist;
+        }
+    }
+    return best.value_or(spawnPosition(world.seed));
+}
+
+static World respawnPlayer(World world) {
+    world.player = respawnPoint(world);
+    world.playerHp = playerMaxHp;
+    world.deadTicks = 0;
+    world.events.push_back({EventKind::Respawned, world.player, Element::Raw});
+    return world;
+}
+
 World applyInput(World world, const Input& input) {
+    if (playerDead(world)) {
+        return input.respawn ? respawnPlayer(std::move(world)) : world;
+    }
     world.player = movePlayer(world, input.move);
     for (const Tile tile : input.removals) {
         world = removeStructure(std::move(world), tile, EventKind::Removed);
@@ -117,7 +142,25 @@ Knowledge learn(Knowledge knowledge, Relic relic) {
     return knowledge;
 }
 
+World updatePlayer(World world) {
+    if (playerDead(world)) {
+        world.deadTicks += 1;
+        return world;
+    }
+    const bool threatened =
+        std::ranges::any_of(world.creatures, [&world](const Creature& creature) {
+            return distance(creature.pos, world.player) < 8.0F;
+        });
+    if (!threatened) {
+        world.playerHp = std::min(playerMaxHp, world.playerHp + 0.08F);
+    }
+    return world;
+}
+
 World discoverRelics(World world) {
+    if (playerDead(world)) {
+        return world;
+    }
     const Tile center = tileAt(world.player);
     for (int dRow = -1; dRow <= 1; ++dRow) {
         for (int dCol = -1; dCol <= 1; ++dCol) {
@@ -146,6 +189,7 @@ World step(World world, const Input& input) {
     world = runDarkness(std::move(world));
     world = moveCreatures(std::move(world));
     world = ageBeams(std::move(world));
+    world = updatePlayer(std::move(world));
     world.tick += 1;
     return world;
 }

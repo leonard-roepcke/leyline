@@ -28,6 +28,10 @@ static Burst burstFor(const Event& event) {
         return {40, 120, 1.4F, {200, 170, 255, 255}};
     case EventKind::Grew:
         return {12, 40, 0.8F, elementColor(Element::Life)};
+    case EventKind::PlayerDied:
+        return {60, 140, 1.6F, {255, 255, 255, 255}};
+    case EventKind::Respawned:
+        return {50, 110, 1.2F, {255, 226, 150, 255}};
     case EventKind::Teleported:
         return {50, 160, 1.2F, elementColor(Element::Air)};
     case EventKind::Placed:

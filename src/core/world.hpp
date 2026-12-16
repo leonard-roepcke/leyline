@@ -14,6 +14,10 @@ namespace ley {
 
 enum class Terrain : std::uint8_t { Void, Ground, Leyline };
 
+enum class Difficulty : std::uint8_t { Easy, Normal, Hard };
+
+enum class CreatureKind : std::uint8_t { Shade, Brute, Wisp };
+
 enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal };
 
 inline constexpr int kindCount = 7;
@@ -59,9 +63,10 @@ struct Creature {
     float hp = 10;
     float maxHp = 10;
     int slowTicks = 0;
+    CreatureKind kind = CreatureKind::Shade;
     bool operator==(const Creature& other) const {
         return pos.px == other.pos.px && pos.py == other.pos.py && hp == other.hp &&
-               maxHp == other.maxHp && slowTicks == other.slowTicks;
+               maxHp == other.maxHp && slowTicks == other.slowTicks && kind == other.kind;
     }
 };
 
@@ -82,6 +87,8 @@ enum class EventKind : std::uint8_t {
     Pulse,
     Grew,
     Teleported,
+    PlayerDied,
+    Respawned,
 };
 
 struct Event {
@@ -110,6 +117,9 @@ struct World {
     Knowledge knowledge;
     std::array<Recipe, glyphSlots> recipes{};
     int wave = 0;
+    Difficulty difficulty = Difficulty::Normal;
+    float playerHp = 100;
+    int deadTicks = 0;
 };
 
 struct Placement {
@@ -130,6 +140,7 @@ struct Input {
     std::vector<Placement> place;
     std::vector<Tile> removals;
     std::vector<RecipeEdit> edits;
+    bool respawn = false;
 };
 
 inline constexpr int ticksPerSecond = 60;
@@ -139,6 +150,21 @@ inline constexpr int wellPeriod = 40;
 inline constexpr float growCost = 16.0F;
 inline constexpr float portalCharge = 48.0F;
 inline constexpr int growReach = 8;
+inline constexpr float playerMaxHp = 100.0F;
+
+struct Rules {
+    float hpScale;
+    float countScale;
+    float damageScale;
+    float speedScale;
+    int firstPulse;
+    int pulsePeriod;
+};
+
+Rules rulesFor(Difficulty difficulty);
+bool playerDead(const World& world);
+int pulsePeriodOf(const World& world);
+int firstPulseOf(const World& world);
 
 struct TowerStats {
     float range;
@@ -150,7 +176,8 @@ struct TowerStats {
 
 TowerStats towerStats(Element element);
 
-World newWorld(std::uint64_t seed);
+World newWorld(std::uint64_t seed, Difficulty difficulty = Difficulty::Normal);
+Vec spawnPosition(std::uint64_t seed);
 World step(World world, const Input& input);
 
 Terrain baseTerrain(std::uint64_t seed, Tile tile);

@@ -14,6 +14,11 @@ World runTowers(World world);
 World runDarkness(World world);
 World moveCreatures(World world);
 World ageBeams(World world);
+World updatePlayer(World world);
+
+CreatureKind waveMember(int wave, int index);
+int waveSize(int wave, Difficulty difficulty);
+float waveHp(int wave, Difficulty difficulty);
 
 int inputCapacity(Kind kind);
 Knowledge learn(Knowledge knowledge, Relic relic);
