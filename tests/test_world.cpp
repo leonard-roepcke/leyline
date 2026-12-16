@@ -1,0 +1,175 @@
+#include <doctest/doctest.h>
+
+#include <cstdlib>
+#include <set>
+
+#include "core/systems.hpp"
+#include "core/world.hpp"
+#include "io/save.hpp"
+
+using namespace ley;
+
+static World testWorld() {
+    World world = newWorld(42);
+    for (int row = -12; row <= 12; ++row) {
+        for (int col = -12; col <= 12; ++col) {
+            world.terrainEdits[{col, row}] = Terrain::Ground;
+        }
+    }
+    world.terrainEdits[{0, 0}] = Terrain::Leyline;
+    world.player = {0.5F, 0.5F};
+    world.knowledge.runes.fill(true);
+    world.knowledge.kinds.fill(true);
+    return world;
+}
+
+static World place(World world, Tile tile, Kind kind, Dir dir = Dir::East, int slot = 0) {
+    return step(std::move(world), Input{{}, {Placement{tile, kind, dir, slot}}, {}, {}});
+}
+
+static World run(World world, int ticks) {
+    for (int i = 0; i < ticks; ++i) {
+        world = step(std::move(world), Input{});
+    }
+    return world;
+}
+
+static World wellLine(int length) {
+    World world = place(testWorld(), {0, 0}, Kind::Well);
+    for (int col = 1; col <= length; ++col) {
+        world = place(std::move(world), {col, 0}, Kind::Path);
+    }
+    return world;
+}
+
+TEST_CASE("wells only go on leylines") {
+    World world = place(testWorld(), {2, 2}, Kind::Well);
+    CHECK(structureAt(world, {2, 2}) == nullptr);
+    world = place(std::move(world), {0, 0}, Kind::Well);
+    CHECK(structureAt(world, {0, 0}) != nullptr);
+}
+
+TEST_CASE("cannot build in darkness") {
+    const World world = place(testWorld(), {11, 11}, Kind::Path);
+    CHECK(structureAt(world, {11, 11}) == nullptr);
+}
+
+TEST_CASE("orbs back up at the end of a path") {
+    const World world = run(wellLine(3), 600);
+    CHECK(world.orbs.size() == 3);
+    std::set<Tile> tiles;
+    for (const MovingOrb& moving : world.orbs) {
+        tiles.insert(moving.tile);
+    }
+    CHECK(tiles.size() == 3);
+}
+
+TEST_CASE("orbs flow into a beacon and raise its energy") {
+    World world = wellLine(2);
+    world = place(std::move(world), {3, 0}, Kind::Beacon);
+    world = run(std::move(world), 400);
+    CHECK(structureAt(world, {3, 0})->energy > 10.0F);
+}
+
+TEST_CASE("glyph applies its recipe") {
+    World world = wellLine(1);
+    world.recipes[1] = {Rune::Split, Rune::Fire};
+    world = place(std::move(world), {2, 0}, Kind::Glyph, Dir::East, 1);
+    world = place(std::move(world), {3, 0}, Kind::Path);
+    world = place(std::move(world), {4, 0}, Kind::Path);
+    world = run(std::move(world), 300);
+    REQUIRE(!world.orbs.empty());
+    bool sawFire = false;
+    for (const MovingOrb& moving : world.orbs) {
+        if (moving.tile.col >= 3) {
+            CHECK(moving.orb == Orb{Element::Fire, 2});
+            sawFire = true;
+        }
+    }
+    CHECK(sawFire);
+}
+
+TEST_CASE("tower fed with orbs kills a creature") {
+    World world = wellLine(2);
+    world = place(std::move(world), {3, 0}, Kind::Tower);
+    world.creatures.push_back({{3.5F, 4.0F}, 6.0F, 6.0F, 0});
+    world = run(std::move(world), 200);
+    CHECK(world.creatures.empty());
+}
+
+TEST_CASE("creatures destroy unprotected structures") {
+    World world = place(testWorld(), {2, 0}, Kind::Path);
+    world.creatures.push_back({{2.5F, 3.0F}, 1000.0F, 1000.0F, 0});
+    world = run(std::move(world), 400);
+    CHECK(structureAt(world, {2, 0}) == nullptr);
+}
+
+TEST_CASE("darkness pulses spawn a wave") {
+    World world = place(testWorld(), {1, 0}, Kind::Path);
+    world.tick = firstPulse - 1;
+    world = run(std::move(world), 2);
+    CHECK(world.wave == 1);
+    CHECK(world.creatures.size() == 5);
+}
+
+TEST_CASE("relics teach new runes") {
+    const Knowledge known = learn(Knowledge{}, Relic::Merge);
+    CHECK(known.runes[static_cast<int>(Rune::Merge)]);
+    CHECK(learn(Knowledge{}, Relic::Portal).kinds[static_cast<int>(Kind::Portal)]);
+}
+
+TEST_CASE("grower turns void into ground") {
+    World world = testWorld();
+    world.terrainEdits[{1, 0}] = Terrain::Ground;
+    world.terrainEdits[{2, 0}] = Terrain::Void;
+    world = place(std::move(world), {1, 0}, Kind::Grower);
+    world.structures.at({1, 0}).inputs = {{Element::Earth, 16}};
+    world = run(std::move(world), 1);
+    CHECK(terrainAt(world, {2, 0}) == Terrain::Ground);
+}
+
+TEST_CASE("simulation is deterministic") {
+    const World first = run(wellLine(4), 300);
+    const World second = run(wellLine(4), 300);
+    CHECK(serialize(first) == serialize(second));
+}
+
+TEST_CASE("save round trip") {
+    World world = run(wellLine(3), 120);
+    world.creatures.push_back({{5.0F, 5.0F}, 3.0F, 9.0F, 2});
+    const std::optional<World> loaded = deserialize(serialize(world));
+    REQUIRE(loaded.has_value());
+    CHECK(serialize(*loaded) == serialize(world));
+    CHECK(loaded->structures == world.structures);
+    CHECK(!deserialize({1, 2, 3}).has_value());
+}
+
+TEST_CASE("generated world has a walkable spawn with a leyline nearby") {
+    for (std::uint64_t seed = 1; seed <= 20; ++seed) {
+        const World world = newWorld(seed);
+        CHECK(walkable(world, tileAt(world.player)));
+        int leylines = 0;
+        for (int row = -20; row <= 20; ++row) {
+            for (int col = -20; col <= 20; ++col) {
+                leylines += baseTerrain(seed, {col, row}) == Terrain::Leyline ? 1 : 0;
+            }
+        }
+        CHECK(leylines > 3);
+    }
+}
+
+TEST_CASE("ring search visits every tile of a ring exactly once") {
+    for (int radius = 1; radius <= 4; ++radius) {
+        std::set<Tile> seen;
+        for (int i = 0; i < 8 * radius; ++i) {
+            const Tile tile = ringTile({0, 0}, radius, i);
+            CHECK(std::max(std::abs(tile.col), std::abs(tile.row)) == radius);
+            seen.insert(tile);
+        }
+        CHECK(seen.size() == static_cast<std::size_t>(8 * radius));
+    }
+    const auto found =
+        searchRings({0, 0}, 5, [](Tile tile) { return tile.col == 3 && tile.row == -2; });
+    REQUIRE(found.has_value());
+    CHECK(*found == Tile{3, -2});
+}

@@ -1,0 +1,155 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <set>
+#include <vector>
+
+#include "core/geom.hpp"
+#include "core/magic.hpp"
+
+namespace ley {
+
+enum class Terrain : std::uint8_t { Void, Ground, Leyline };
+
+enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal };
+
+inline constexpr int kindCount = 7;
+inline constexpr int glyphSlots = 3;
+
+enum class Relic : std::uint8_t {
+    None,
+    Water,
+    Earth,
+    Air,
+    Amplify,
+    Merge,
+    Filter,
+    Delay,
+    Invert,
+    Grower,
+    Portal,
+};
+
+struct Structure {
+    Kind kind = Kind::Path;
+    Dir dir = Dir::East;
+    int slot = 0;
+    float hp = 1;
+    float energy = 0;
+    int timer = 0;
+    int robin = 0;
+    Element tint = Element::Raw;
+    std::vector<Orb> inputs;
+    std::vector<Orb> outputs;
+    bool operator==(const Structure&) const = default;
+};
+
+struct MovingOrb {
+    Orb orb;
+    Tile tile;
+    float progress = 0;
+    bool operator==(const MovingOrb&) const = default;
+};
+
+struct Creature {
+    Vec pos;
+    float hp = 10;
+    float maxHp = 10;
+    int slowTicks = 0;
+    bool operator==(const Creature& other) const {
+        return pos.px == other.pos.px && pos.py == other.pos.py && hp == other.hp &&
+               maxHp == other.maxHp && slowTicks == other.slowTicks;
+    }
+};
+
+struct Beam {
+    Vec from;
+    Vec to;
+    Element element = Element::Raw;
+    int ttl = 0;
+};
+
+enum class EventKind : std::uint8_t {
+    Placed,
+    Removed,
+    Discovered,
+    Shot,
+    Killed,
+    Destroyed,
+    Pulse,
+    Grew,
+    Teleported,
+};
+
+struct Event {
+    EventKind kind = EventKind::Placed;
+    Vec pos;
+    Element element = Element::Raw;
+};
+
+struct Knowledge {
+    std::array<bool, runeCount> runes{};
+    std::array<bool, kindCount> kinds{};
+    bool operator==(const Knowledge&) const = default;
+};
+
+struct World {
+    std::uint64_t seed = 1;
+    std::int64_t tick = 0;
+    Vec player{0.5F, 0.5F};
+    std::map<Tile, Terrain> terrainEdits;
+    std::set<Tile> takenRelics;
+    std::map<Tile, Structure> structures;
+    std::vector<MovingOrb> orbs;
+    std::vector<Creature> creatures;
+    std::vector<Beam> beams;
+    std::vector<Event> events;
+    Knowledge knowledge;
+    std::array<Recipe, glyphSlots> recipes{};
+    int wave = 0;
+};
+
+struct Placement {
+    Tile tile;
+    Kind kind = Kind::Path;
+    Dir dir = Dir::East;
+    int slot = 0;
+};
+
+struct RecipeEdit {
+    int slot = 0;
+    int cell = 0;
+    Rune rune = Rune::None;
+};
+
+struct Input {
+    Vec move;
+    std::vector<Placement> place;
+    std::optional<Tile> remove;
+    std::optional<RecipeEdit> edit;
+};
+
+inline constexpr int ticksPerSecond = 60;
+inline constexpr int pulsePeriod = 60 * ticksPerSecond;
+inline constexpr int firstPulse = 2 * pulsePeriod;
+
+World newWorld(std::uint64_t seed);
+World step(World world, const Input& input);
+
+Terrain baseTerrain(std::uint64_t seed, Tile tile);
+Terrain terrainAt(const World& world, Tile tile);
+Relic relicAt(const World& world, Tile tile);
+bool walkable(const World& world, Tile tile);
+
+const Structure* structureAt(const World& world, Tile tile);
+bool canPlace(const World& world, const Placement& placement);
+float structureMaxHp(Kind kind);
+
+float lightAt(const World& world, Vec pos);
+float beaconRadius(float energy);
+int ticksToPulse(const World& world);
+
+} // namespace ley

@@ -1,0 +1,26 @@
+Checks: >
+  -*,
+  readability-function-size,
+  readability-identifier-length,
+  readability-else-after-return,
+  bugprone-*,
+  -bugprone-integer-division,
+  -bugprone-easily-swappable-parameters,
+  performance-*,
+  modernize-use-nodiscard
+CheckOptions:
+  - key: readability-function-size.LineThreshold
+    value: 60
+  - key: readability-function-size.NestingThreshold
+    value: 4
+  - key: readability-identifier-length.MinimumVariableNameLength
+    value: 2
+  - key: readability-identifier-length.MinimumParameterNameLength
+    value: 2
+  - key: readability-identifier-length.MinimumLoopCounterNameLength
+    value: 2
+  - key: readability-identifier-length.IgnoredLoopCounterNames
+    value: '^i$'
+  - key: readability-identifier-length.IgnoredVariableNames
+    value: '^i$'
+HeaderFilterRegex: 'src/.*'

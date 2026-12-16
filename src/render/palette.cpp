@@ -1,0 +1,163 @@
+#include "render/palette.hpp"
+
+#include <cmath>
+#include <initializer_list>
+
+namespace ley {
+
+Color elementColor(Element element) {
+    constexpr Color table[] = {
+        {79, 227, 255, 255},  {255, 138, 61, 255},  {61, 139, 255, 255},  {214, 160, 92, 255},
+        {150, 255, 214, 255}, {240, 240, 255, 255}, {255, 70, 40, 255},   {255, 243, 106, 255},
+        {90, 255, 138, 255},  {150, 214, 255, 255}, {209, 140, 255, 255},
+    };
+    return table[static_cast<int>(element)];
+}
+
+Color runeColor(Rune rune) {
+    switch (rune) {
+    case Rune::Fire:
+        return elementColor(Element::Fire);
+    case Rune::Water:
+        return elementColor(Element::Water);
+    case Rune::Earth:
+        return elementColor(Element::Earth);
+    case Rune::Air:
+        return elementColor(Element::Air);
+    case Rune::Amplify:
+        return {255, 211, 90, 255};
+    case Rune::Invert:
+        return {255, 122, 217, 255};
+    case Rune::Filter:
+        return {90, 230, 200, 255};
+    case Rune::Delay:
+        return {150, 160, 210, 255};
+    default:
+        return {180, 140, 255, 255};
+    }
+}
+
+Color fade(Color color, float alpha) {
+    return ColorAlpha(color, alpha * static_cast<float>(color.a) / 255.0F);
+}
+
+Color mix(Color from, Color to, float amount) {
+    const auto lerp = [amount](unsigned char left, unsigned char right) {
+        return static_cast<unsigned char>(static_cast<float>(left) +
+                                          (static_cast<float>(right) - static_cast<float>(left)) *
+                                              amount);
+    };
+    return {lerp(from.r, to.r), lerp(from.g, to.g), lerp(from.b, to.b), lerp(from.a, to.a)};
+}
+
+static void polyline(Vector2 center, float size, std::initializer_list<Vector2> points,
+                     Color color) {
+    const float thick = std::max(1.5F, size * 0.16F);
+    const Vector2* previous = nullptr;
+    for (const Vector2& point : points) {
+        if (previous != nullptr) {
+            DrawLineEx({center.x + previous->x * size, center.y + previous->y * size},
+                       {center.x + point.x * size, center.y + point.y * size}, thick, color);
+        }
+        previous = &point;
+    }
+}
+
+static void drawElementRune(Rune rune, Vector2 center, float size, Color color) {
+    switch (rune) {
+    case Rune::Fire:
+        polyline(center, size,
+                 {{0, -1}, {0.6F, 0.2F}, {0.35F, 0.8F}, {-0.35F, 0.8F}, {-0.6F, 0.2F}, {0, -1}},
+                 color);
+        break;
+    case Rune::Water:
+        polyline(center, size, {{0, -1}, {0.6F, 0.1F}}, color);
+        polyline(center, size, {{0, -1}, {-0.6F, 0.1F}}, color);
+        DrawRing({center.x, center.y + size * 0.35F}, size * 0.5F, size * 0.66F, 0, 180, 16, color);
+        break;
+    case Rune::Earth:
+        polyline(center, size,
+                 {{-0.7F, -0.7F}, {0.7F, -0.7F}, {0.7F, 0.7F}, {-0.7F, 0.7F}, {-0.7F, -0.7F}},
+                 color);
+        polyline(center, size, {{-0.7F, 0}, {0.7F, 0}}, color);
+        break;
+    default:
+        for (const float row : {-0.5F, 0.0F, 0.5F}) {
+            polyline(center, size,
+                     {{-0.8F, row}, {-0.3F, row - 0.2F}, {0.3F, row + 0.2F}, {0.8F, row}}, color);
+        }
+        break;
+    }
+}
+
+static void drawFlowRune(Rune rune, Vector2 center, float size, Color color) {
+    switch (rune) {
+    case Rune::Split:
+        polyline(center, size, {{0, 0.9F}, {0, 0}, {-0.7F, -0.8F}}, color);
+        polyline(center, size, {{0, 0}, {0.7F, -0.8F}}, color);
+        break;
+    case Rune::Merge:
+        polyline(center, size, {{0, -0.9F}, {0, 0}, {-0.7F, 0.8F}}, color);
+        polyline(center, size, {{0, 0}, {0.7F, 0.8F}}, color);
+        break;
+    case Rune::Amplify:
+        DrawRing(center, size * 0.25F, size * 0.4F, 0, 360, 20, color);
+        DrawRing(center, size * 0.75F, size * 0.9F, 0, 360, 28, color);
+        break;
+    case Rune::Filter:
+        polyline(center, size, {{-0.9F, -0.8F}, {0.9F, -0.8F}, {0.2F, 0.1F}, {0.2F, 0.9F}}, color);
+        polyline(center, size, {{-0.9F, -0.8F}, {-0.2F, 0.1F}, {-0.2F, 0.9F}}, color);
+        break;
+    case Rune::Delay:
+        polyline(center, size,
+                 {{-0.7F, -0.9F}, {0.7F, -0.9F}, {-0.7F, 0.9F}, {0.7F, 0.9F}, {-0.7F, -0.9F}},
+                 color);
+        break;
+    default:
+        polyline(center, size, {{-0.4F, 0.9F}, {-0.4F, -0.9F}, {-0.8F, -0.4F}}, color);
+        polyline(center, size, {{0.4F, -0.9F}, {0.4F, 0.9F}, {0.8F, 0.4F}}, color);
+        break;
+    }
+}
+
+void drawRune(Rune rune, Vector2 center, float size, Color color) {
+    if (rune == Rune::None) {
+        return;
+    }
+    if (rune == Rune::Fire || rune == Rune::Water || rune == Rune::Earth || rune == Rune::Air) {
+        drawElementRune(rune, center, size, color);
+        return;
+    }
+    drawFlowRune(rune, center, size, color);
+}
+
+void drawGlow(Vector2 center, float radius, Color color) {
+    DrawCircleGradient(static_cast<int>(center.x), static_cast<int>(center.y), radius, color,
+                       fade(color, 0.0F));
+}
+
+void drawOrb(Orb orb, Vector2 center, float scale) {
+    const float radius = (2.5F + std::sqrt(static_cast<float>(orb.power)) * 1.1F) * scale;
+    const Color color = elementColor(orb.element);
+    drawGlow(center, radius * 2.6F, fade(color, 0.35F));
+    DrawCircleV(center, radius, color);
+    DrawCircleV(center, radius * 0.45F, fade(WHITE, 0.8F));
+}
+
+void drawLock(Vector2 center, float size, Color color) {
+    DrawRectangleRounded({center.x - size * 0.6F, center.y - size * 0.1F, size * 1.2F, size}, 0.3F,
+                         6, color);
+    DrawRing({center.x, center.y - size * 0.1F}, size * 0.32F, size * 0.48F, 180, 360, 12, color);
+}
+
+void drawArrow(Vector2 center, Dir dir, float size, Color color) {
+    const float dx = static_cast<float>(dirCol(dir));
+    const float dy = static_cast<float>(dirRow(dir));
+    const Vector2 tip{center.x + dx * size, center.y + dy * size};
+    const Vector2 left{center.x - dy * size * 0.6F, center.y + dx * size * 0.6F};
+    const Vector2 right{center.x + dy * size * 0.6F, center.y - dx * size * 0.6F};
+    DrawLineEx(left, tip, 2.0F, color);
+    DrawLineEx(right, tip, 2.0F, color);
+}
+
+} // namespace ley
