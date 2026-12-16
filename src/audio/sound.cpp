@@ -59,7 +59,7 @@ static Sound toSound(std::vector<std::int16_t> samples) {
     return LoadSoundFromWave(wave);
 }
 
-static std::vector<ToneSpec> tonesFor(EventKind kind) {
+std::vector<ToneSpec> tonesFor(EventKind kind) {
     switch (kind) {
     case EventKind::Placed:
         return {{660, 880, 0.06F, 0.0F, 0.25F}};
@@ -85,8 +85,26 @@ static std::vector<ToneSpec> tonesFor(EventKind kind) {
         return {{200, 1400, 0.7F, 0.1F, 0.35F}};
     case EventKind::Chipped:
         return {{180, 90, 0.07F, 0.6F, 0.12F}};
+    case EventKind::Earned:
+        return {{1568, 1568, 0.05F, 0, 0.1F}, {2093, 2093, 0.16F, 0, 0.08F}};
+    case EventKind::LevelUp:
+        return {{523, 523, 0.09F, 0, 0.3F},
+                {659, 659, 0.09F, 0, 0.3F},
+                {784, 784, 0.09F, 0, 0.3F},
+                {1046, 1046, 0.5F, 0, 0.32F},
+                {523, 1046, 0.7F, 0.02F, 0.22F}};
+    case EventKind::HeartFormed:
+        return {{98, 196, 0.6F, 0.05F, 0.4F},
+                {392, 392, 0.12F, 0, 0.3F},
+                {494, 494, 0.12F, 0, 0.3F},
+                {587, 587, 0.12F, 0, 0.3F},
+                {784, 784, 0.8F, 0, 0.32F}};
     }
     return {};
+}
+
+int soundCooldown(EventKind kind) {
+    return kind == EventKind::Earned ? 18 : 4;
 }
 
 SoundBank loadSounds() {
@@ -131,7 +149,7 @@ SoundBank playEvents(SoundBank bank, const World& world) {
         SetSoundPitch(bank.effects[index],
                       0.9F + unitHash(5, world.tick, static_cast<int>(index), 0) * 0.2F);
         PlaySound(bank.effects[index]);
-        bank.cooldown[index] = 4;
+        bank.cooldown[index] = soundCooldown(event.kind);
     }
     const float tension = 1.0F - std::min(1.0F, static_cast<float>(ticksToPulse(world)) / 1200.0F);
     SetSoundPitch(bank.drone, 1.0F + tension * 0.12F);
