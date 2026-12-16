@@ -148,6 +148,7 @@ static Game advance(Game game, Vector2 screen, double dt) {
     game.ui = controls.ui;
     game.drag = controls.drag;
     game.pending = mergeInput(std::move(game.pending), std::move(controls.input));
+    game.pending.respawn = playerDead(game.world) && game.world.deadTicks > 3 * ticksPerSecond;
     game.accumulator = std::min(game.accumulator + dt, 0.1);
     const double tickLength = 1.0 / ticksPerSecond;
     while (game.accumulator >= tickLength) {

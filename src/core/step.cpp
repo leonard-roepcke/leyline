@@ -6,6 +6,7 @@
 namespace ley {
 
 static constexpr float playerSpeed = 0.09F;
+static constexpr float respawnBurst = 10.0F;
 
 static Vec movePlayer(const World& world, Vec move) {
     const float length = std::hypot(move.px, move.py);
@@ -80,6 +81,13 @@ static World respawnPlayer(World world) {
     world.player = respawnPoint(world);
     world.playerHp = playerMaxHp;
     world.deadTicks = 0;
+    std::erase_if(world.creatures, [&world](const Creature& creature) {
+        if (distance(creature.pos, world.player) > respawnBurst) {
+            return false;
+        }
+        world.events.push_back({EventKind::Killed, creature.pos, Element::Raw});
+        return true;
+    });
     world.events.push_back({EventKind::Respawned, world.player, Element::Raw});
     return world;
 }

@@ -274,3 +274,15 @@ TEST_CASE("the mage heals when no shadows are near") {
     world = run(std::move(world), 100);
     CHECK(world.playerHp > 50.0F);
 }
+
+TEST_CASE("respawning banishes nearby shadows so the mage is not killed again at once") {
+    World world = testWorld();
+    world.playerHp = 0.0F;
+    world.creatures.push_back({world.player, 50.0F, 50.0F, 0});
+    world.creatures.push_back({{world.player.px + 30.0F, world.player.py}, 50.0F, 50.0F, 0});
+    world = step(std::move(world), Input{{}, {}, {}, {}, true});
+    CHECK(!playerDead(world));
+    CHECK(world.creatures.size() == 1);
+    world = run(std::move(world), 180);
+    CHECK(!playerDead(world));
+}
