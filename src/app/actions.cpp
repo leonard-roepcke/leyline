@@ -70,11 +70,12 @@ Input mergeInput(Input pending, Input next) {
     pending.place = appended(std::move(pending.place), std::move(next.place));
     pending.removals = appended(std::move(pending.removals), std::move(next.removals));
     pending.edits = appended(std::move(pending.edits), std::move(next.edits));
+    pending.respawn = pending.respawn || next.respawn;
     return pending;
 }
 
 Input withoutActions(Input input) {
-    return Input{input.move, {}, {}, {}};
+    return Input{input.move, {}, {}, {}, false};
 }
 
 } // namespace ley

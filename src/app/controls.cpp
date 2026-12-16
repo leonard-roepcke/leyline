@@ -4,6 +4,7 @@
 #include "app/actions.hpp"
 #include "app/app.hpp"
 #include "render/layout.hpp"
+#include "render/menu.hpp"
 #include "render/palette.hpp"
 
 namespace ley {
@@ -93,6 +94,9 @@ static Tile mouseTile(const Camera2D& camera) {
 
 static bool overHud(Vector2 screen) {
     const Vector2 mouse = GetMousePosition();
+    if (buttonHit(clockButton(screen.x, screen.y), mouse.x, mouse.y)) {
+        return true;
+    }
     const Rectangle first = hotbarRect(0, screen);
     const Rectangle last = hotbarRect(hotbarSlots - 1, screen);
     return CheckCollisionPointRec(

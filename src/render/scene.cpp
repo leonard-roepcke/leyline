@@ -206,16 +206,6 @@ static void drawRelics(const World& world, const std::vector<TileView>& tiles, f
     }
 }
 
-static void drawPlayer(const World& world, float time) {
-    const Vector2 center = toPx(world.player);
-    const float bob = std::sin(time * 4.0F) * 1.5F;
-    drawGlow(center, 60.0F, fade(WHITE, 0.12F));
-    drawGlow(center, 18.0F, fade({200, 200, 255, 255}, 0.6F));
-    DrawTriangle({center.x, center.y - 6 + bob}, {center.x - 7, center.y + 10 + bob},
-                 {center.x + 7, center.y + 10 + bob}, {232, 230, 255, 255});
-    DrawCircleV({center.x, center.y - 9 + bob}, 5.0F, WHITE);
-}
-
 static void drawDarkness(const std::vector<TileView>& tiles, const LightGrid& grid) {
     for (const TileView& view : tiles) {
         if (view.terrain != Terrain::Void) {
@@ -271,7 +261,7 @@ void drawScene(const World& world, const TerrainCache& cache, const Camera2D& ca
     drawCreatures(world, time);
     drawBeams(world);
     drawParticles(particles);
-    drawPlayer(world, time);
+    drawMage(world, time);
     if (ghost) {
         drawGhost(world, *ghost, time);
     }

@@ -75,7 +75,9 @@ static World addCreatures(World world, Tile well) {
         const float angle = -0.6F + static_cast<float>(i) * 0.45F;
         const Vec pos{static_cast<float>(well.col) + 7.0F + std::cos(angle) * 9.0F,
                       static_cast<float>(well.row) + 1.0F + std::sin(angle) * 9.0F};
-        world.creatures.push_back({pos, 60.0F, 60.0F, 100000});
+        constexpr CreatureKind kinds[] = {CreatureKind::Shade, CreatureKind::Brute,
+                                          CreatureKind::Wisp, CreatureKind::Shade};
+        world.creatures.push_back({pos, 60.0F, 60.0F, 100000, kinds[i]});
     }
     return world;
 }
