@@ -50,6 +50,7 @@ if(LEYLINE_TESTS)
   add_executable(leyline_tests ${TEST_SOURCES} src/app/actions.cpp src/app/flow.cpp
     src/render/menu.cpp)
   target_link_libraries(leyline_tests PRIVATE leyline_core doctest::doctest)
+  target_compile_definitions(leyline_tests PRIVATE LEYLINE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
   enable_testing()
   add_test(NAME leyline_tests COMMAND leyline_tests)
 endif()
