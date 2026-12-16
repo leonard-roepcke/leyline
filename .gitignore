@@ -3,3 +3,4 @@ build/
 compile_commands.json
 *.png
 !docs/*.png
+.claude/worktrees/
