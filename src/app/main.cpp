@@ -20,6 +20,7 @@ struct Options {
     bool forge = false;
     bool demo = false;
     int frames = 1;
+    bool hidden = false;
 };
 
 static Options parseOptions(int argc, char** argv) {
@@ -35,6 +36,8 @@ static Options parseOptions(int argc, char** argv) {
             options.seed = std::strtoull(argv[++i], nullptr, 10);
         } else if (arg == "--frames" && hasValue) {
             options.frames = std::max(1, static_cast<int>(std::strtol(argv[++i], nullptr, 10)));
+        } else if (arg == "--hidden") {
+            options.hidden = true;
         } else if (arg == "--forge") {
             options.forge = true;
         } else if (arg == "--demo") {
@@ -149,17 +152,21 @@ static Game handleSaving(Game game, double dt) {
 static int runGame(const Options& options) {
     SetConfigFlags(static_cast<unsigned int>(FLAG_WINDOW_RESIZABLE) |
                    static_cast<unsigned int>(FLAG_MSAA_4X_HINT) |
-                   static_cast<unsigned int>(FLAG_VSYNC_HINT));
+                   static_cast<unsigned int>(FLAG_VSYNC_HINT) |
+                   (options.hidden ? static_cast<unsigned int>(FLAG_WINDOW_HIDDEN) : 0U));
     InitWindow(1600, 900, "Leyline");
     SetExitKey(KEY_NULL);
-    InitAudioDevice();
+    if (!options.hidden) {
+        InitAudioDevice();
+    }
     const std::uint64_t seed =
         options.seed != 0 ? options.seed : static_cast<std::uint64_t>(std::time(nullptr));
     Game game;
     game.world = loadWorld(savePath()).value_or(newWorld(seed));
     Bloom bloom = loadBloom(GetScreenWidth(), GetScreenHeight());
     SoundBank sounds = loadSounds();
-    while (!WindowShouldClose()) {
+    const int frameLimit = options.hidden ? options.frames : -1;
+    for (int frame = 0; !WindowShouldClose() && frame != frameLimit; ++frame) {
         const Vector2 screen{static_cast<float>(GetScreenWidth()),
                              static_cast<float>(GetScreenHeight())};
         bloom = resizeBloom(bloom, GetScreenWidth(), GetScreenHeight());
@@ -179,7 +186,9 @@ static int runGame(const Options& options) {
     saveWorld(game.world, savePath());
     unloadSounds(sounds);
     unloadBloom(bloom);
-    CloseAudioDevice();
+    if (IsAudioDeviceReady()) {
+        CloseAudioDevice();
+    }
     CloseWindow();
     return 0;
 }

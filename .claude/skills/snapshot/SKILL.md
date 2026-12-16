@@ -8,3 +8,6 @@ description: Visually check Leyline's rendering without opening a visible window
 3. Read the PNG and check: leylines thin and connected, paths visible, orbs glowing, beams on towers, HUD icons crisp, no text anywhere.
 
 The window is created hidden (`FLAG_WINDOW_HIDDEN`), so this never takes focus or shows anything on the desktop.
+
+To smoke-test the real game loop (input, saving, loading) without a visible window or sound:
+`XDG_DATA_HOME=/tmp/leyline-smoke ./build/release/leyline --hidden --frames 300 --seed 5`, then run it again to check the save loads.
