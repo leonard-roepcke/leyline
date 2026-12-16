@@ -58,12 +58,37 @@ static World fireTower(World world, Tile tile) {
     return world;
 }
 
+static Structure chargeFromLeyline(Structure tower, std::optional<Element> element) {
+    if (!element || static_cast<int>(tower.inputs.size()) >= inputCapacity(Kind::Tower)) {
+        return tower;
+    }
+    tower.energy += 1.0F;
+    if (tower.energy >= static_cast<float>(leylineAmmoPeriod)) {
+        tower.energy = 0.0F;
+        tower.inputs.push_back({*element, 4});
+    }
+    return tower;
+}
+
+static World reapCreatures(World world) {
+    std::erase_if(world.creatures, [&world](const Creature& creature) {
+        if (creature.hp > 0.0F) {
+            return false;
+        }
+        world.essence += killBounty(creature.kind, world.wave);
+        world.events.push_back({EventKind::Killed, creature.pos, Element::Raw});
+        return true;
+    });
+    return world;
+}
+
 World runTowers(World world) {
     std::vector<Tile> ready;
     for (auto& [tile, structure] : world.structures) {
         if (structure.kind != Kind::Tower) {
             continue;
         }
+        structure = chargeFromLeyline(std::move(structure), leylineElement(world, tile));
         if (structure.timer > 0) {
             structure.timer -= 1;
         } else if (!structure.inputs.empty()) {
@@ -73,14 +98,7 @@ World runTowers(World world) {
     for (const Tile tile : ready) {
         world = fireTower(std::move(world), tile);
     }
-    std::erase_if(world.creatures, [&world](const Creature& creature) {
-        if (creature.hp > 0.0F) {
-            return false;
-        }
-        world.events.push_back({EventKind::Killed, creature.pos, Element::Raw});
-        return true;
-    });
-    return world;
+    return reapCreatures(std::move(world));
 }
 
 static Vec spawnPoint(const World& world, int index) {
@@ -152,6 +170,17 @@ struct Goal {
     std::optional<Tile> tile;
 };
 
+static float targetWeight(Kind kind) {
+    switch (kind) {
+    case Kind::Heart:
+        return 0.5F;
+    case Kind::Beacon:
+        return 0.7F;
+    default:
+        return 1.0F;
+    }
+}
+
 static std::optional<Tile> creatureTarget(const World& world, Vec pos) {
     std::optional<Tile> best;
     float bestScore = std::numeric_limits<float>::max();
@@ -159,7 +188,7 @@ static std::optional<Tile> creatureTarget(const World& world, Vec pos) {
         if (structure.kind == Kind::Wall) {
             continue;
         }
-        const float weight = structure.kind == Kind::Beacon ? 0.7F : 1.0F;
+        const float weight = targetWeight(structure.kind);
         const float score = distance(pos, tileCenter(tile)) * weight;
         if (score < bestScore) {
             bestScore = score;
@@ -253,14 +282,7 @@ World moveCreatures(World world) {
         world = removeStructure(std::move(world), tile, EventKind::Destroyed);
     }
     world = checkPlayerDeath(std::move(world), wasAlive);
-    std::erase_if(world.creatures, [&world](const Creature& creature) {
-        if (creature.hp > 0.0F) {
-            return false;
-        }
-        world.events.push_back({EventKind::Killed, creature.pos, Element::Raw});
-        return true;
-    });
-    return world;
+    return reapCreatures(std::move(world));
 }
 
 World ageBeams(World world) {

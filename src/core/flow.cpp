@@ -37,7 +37,7 @@ static bool pathLeadsAway(const World& world, Tile from, Dir dir) {
 
 static bool isConsumer(Kind kind) {
     return kind == Kind::Tower || kind == Kind::Beacon || kind == Kind::Grower ||
-           kind == Kind::Portal;
+           kind == Kind::Portal || kind == Kind::Heart;
 }
 
 static bool feedConsumerInplace(World& world, Tile target, const Orb& orb) {
@@ -81,8 +81,10 @@ World runWells(World world) {
         }
         structure.timer -= 1;
         if (structure.timer <= 0 && structure.outputs.size() < 2) {
-            structure.outputs.push_back({Element::Raw, 4});
-            structure.timer = wellPeriod;
+            const int produced = static_cast<int>(structure.energy);
+            structure.outputs.push_back({wellElement(world, tile, produced), 4});
+            structure.energy = static_cast<float>((produced + 1) % 2);
+            structure.timer = wellPeriodAt(world, tile);
         }
         emitInplace(world, tile, occupied);
     }

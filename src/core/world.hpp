@@ -18,9 +18,10 @@ enum class Difficulty : std::uint8_t { Easy, Normal, Hard };
 
 enum class CreatureKind : std::uint8_t { Shade, Brute, Wisp };
 
-enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal, Wall };
+enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal, Wall, Heart };
 
 inline constexpr int kindCount = 8;
+inline constexpr int structureKindCount = 9;
 inline constexpr int glyphSlots = 3;
 
 enum class Relic : std::uint8_t {
@@ -90,6 +91,9 @@ enum class EventKind : std::uint8_t {
     PlayerDied,
     Respawned,
     Chipped,
+    Earned,
+    LevelUp,
+    HeartFormed,
 };
 
 struct Event {
@@ -102,6 +106,13 @@ struct Knowledge {
     std::array<bool, runeCount> runes{};
     std::array<bool, kindCount> kinds{};
     bool operator==(const Knowledge&) const = default;
+};
+
+struct Demand {
+    Element element = Element::Fire;
+    int needed = 0;
+    int delivered = 0;
+    bool operator==(const Demand&) const = default;
 };
 
 struct World {
@@ -121,6 +132,11 @@ struct World {
     Difficulty difficulty = Difficulty::Normal;
     float playerHp = 100;
     int deadTicks = 0;
+    int essence = 0;
+    int heartLevel = 1;
+    Demand demand;
+    Tile heartHome;
+    int heartTimer = 0;
 };
 
 struct Placement {
@@ -148,10 +164,15 @@ inline constexpr int ticksPerSecond = 60;
 inline constexpr int pulsePeriod = 60 * ticksPerSecond;
 inline constexpr int firstPulse = 2 * pulsePeriod;
 inline constexpr int wellPeriod = 40;
+inline constexpr int nodeWellPeriod = 30;
 inline constexpr float growCost = 16.0F;
 inline constexpr float portalCharge = 48.0F;
 inline constexpr int growReach = 8;
 inline constexpr float playerMaxHp = 100.0F;
+inline constexpr int startingEssence = 100;
+inline constexpr int heartReformTicks = 20 * ticksPerSecond;
+inline constexpr int leylineAmmoPeriod = 4 * ticksPerSecond;
+inline constexpr float sanctuaryLight = 0.5F;
 
 struct Rules {
     float hpScale;
@@ -200,5 +221,31 @@ float lightFrom(const std::vector<LightSource>& sources, Vec pos);
 float lightAt(const World& world, Vec pos);
 float beaconRadius(float energy);
 int ticksToPulse(const World& world);
+
+std::optional<Element> leylineElement(const World& world, Tile tile);
+bool leylineNode(const World& world, Tile tile);
+std::optional<Element> nodePartner(const World& world, Tile tile);
+Element wellElement(const World& world, Tile tile, int produced);
+int wellPeriodAt(const World& world, Tile tile);
+
+int costOf(Kind kind);
+int refundOf(Kind kind);
+int unlockLevel(Kind kind);
+bool kindAvailable(const World& world, Kind kind);
+int placementCost(const World& world, const Placement& placement);
+bool canAfford(const World& world, Kind kind);
+int orbValue(const Orb& orb);
+int deliveryValue(const World& world, const Orb& orb);
+int demandCredit(const Orb& orb);
+Demand demandFor(std::uint64_t seed, int level);
+int levelBonus(int level);
+int killBounty(CreatureKind kind, int wave);
+int digestTicks(int level);
+
+std::optional<Tile> heartTile(const World& world);
+float heartRadius(int level);
+std::vector<LightSource> sanctuarySources(const World& world);
+bool inSanctuary(const World& world, Tile tile);
+float regenPerTick(Kind kind);
 
 } // namespace ley

@@ -20,6 +20,10 @@ static World testWorld() {
     world.player = {0.5F, 0.5F};
     world.knowledge.runes.fill(true);
     world.knowledge.kinds.fill(true);
+    world.structures.clear();
+    world.heartTimer = -1000000;
+    world.essence = 100000;
+    world.heartLevel = 9;
     return world;
 }
 
@@ -82,7 +86,8 @@ TEST_CASE("glyph applies its recipe") {
     bool sawFire = false;
     for (const MovingOrb& moving : world.orbs) {
         if (moving.tile.col >= 3) {
-            CHECK(moving.orb == Orb{Element::Fire, 2});
+            const Element vein = leylineElement(world, {0, 0}).value_or(Element::Raw);
+            CHECK(moving.orb == Orb{react(vein, Element::Fire), 2});
             sawFire = true;
         }
     }
@@ -182,12 +187,16 @@ static World walkTo(World world, Vec target) {
     return world;
 }
 
+static bool buildable(const World& world, Tile tile) {
+    return walkable(world, tile) && structureAt(world, tile) == nullptr;
+}
+
 static World starterDefense(World world) {
     const std::optional<Tile> well = searchRings(tileAt(world.player), 20, [&world](Tile tile) {
-        return terrainAt(world, tile) == Terrain::Leyline &&
-               walkable(world, neighbor(tile, Dir::East)) &&
-               walkable(world, neighbor(neighbor(tile, Dir::East), Dir::East)) &&
-               walkable(world, neighbor(neighbor(neighbor(tile, Dir::East), Dir::East), Dir::East));
+        return terrainAt(world, tile) == Terrain::Leyline && buildable(world, tile) &&
+               buildable(world, {tile.col + 1, tile.row}) &&
+               buildable(world, {tile.col + 2, tile.row}) &&
+               buildable(world, {tile.col + 3, tile.row});
     });
     REQUIRE(well.has_value());
     world = walkTo(std::move(world), tileCenter(neighbor(*well, Dir::East)));
@@ -202,11 +211,12 @@ static World starterDefense(World world) {
 TEST_CASE("a fresh start can hold off the first two waves with one fire tower") {
     for (const std::uint64_t seed : {3U, 7U, 11U}) {
         World world = starterDefense(newWorld(seed));
-        CHECK(world.structures.size() == 4);
+        CHECK(world.structures.size() == 5);
         world.tick = firstPulse - 600;
         world = run(std::move(world), pulsePeriod + 1800);
         CHECK(world.wave == 2);
-        CHECK(world.structures.size() >= 3);
+        CHECK(world.structures.size() >= 4);
+        CHECK(heartTile(world).has_value());
         CHECK(world.creatures.size() < 6);
     }
 }

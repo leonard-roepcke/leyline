@@ -10,6 +10,8 @@ World runWells(World world);
 World moveOrbs(World world);
 World runGlyphs(World world);
 World runConsumers(World world);
+World runHeart(World world);
+World runRegeneration(World world);
 World runTowers(World world);
 World runDarkness(World world);
 World moveCreatures(World world);

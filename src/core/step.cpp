@@ -47,6 +47,7 @@ static World placeStructure(World world, const Placement& placement) {
     if (existing != world.structures.end() && existing->second.dir == placement.dir) {
         return world;
     }
+    world.essence -= placementCost(world, placement);
     world.structures.insert_or_assign(placement.tile, structure);
     world.events.push_back({EventKind::Placed, tileCenter(placement.tile), Element::Raw});
     return world;
@@ -69,7 +70,8 @@ static Vec respawnPoint(const World& world) {
     float bestDist = 0.0F;
     for (const auto& [tile, structure] : world.structures) {
         const float dist = distance(world.player, tileCenter(tile));
-        if (structure.kind == Kind::Beacon && (!best || dist < bestDist)) {
+        const bool haven = structure.kind == Kind::Beacon || structure.kind == Kind::Heart;
+        if (haven && (!best || dist < bestDist)) {
             best = tileCenter(tile);
             bestDist = dist;
         }
@@ -92,13 +94,22 @@ static World respawnPlayer(World world) {
     return world;
 }
 
+static World dismantle(World world, Tile tile) {
+    const Structure* structure = structureAt(world, tile);
+    if (structure == nullptr || structure->kind == Kind::Heart) {
+        return world;
+    }
+    world.essence += refundOf(structure->kind);
+    return removeStructure(std::move(world), tile, EventKind::Removed);
+}
+
 World applyInput(World world, const Input& input) {
     if (playerDead(world)) {
         return input.respawn ? respawnPlayer(std::move(world)) : world;
     }
     world.player = movePlayer(world, input.move);
     for (const Tile tile : input.removals) {
-        world = removeStructure(std::move(world), tile, EventKind::Removed);
+        world = dismantle(std::move(world), tile);
     }
     for (const Placement& placement : input.place) {
         world = placeStructure(std::move(world), placement);
@@ -193,9 +204,11 @@ World step(World world, const Input& input) {
     world = moveOrbs(std::move(world));
     world = runGlyphs(std::move(world));
     world = runConsumers(std::move(world));
+    world = runHeart(std::move(world));
     world = runTowers(std::move(world));
     world = runDarkness(std::move(world));
     world = moveCreatures(std::move(world));
+    world = runRegeneration(std::move(world));
     world = ageBeams(std::move(world));
     world = updatePlayer(std::move(world));
     world.tick += 1;

@@ -5,7 +5,7 @@
 
 namespace ley {
 
-static constexpr std::uint32_t magic = 0x3259454CU;
+static constexpr std::uint32_t magic = 0x3359454CU;
 
 namespace {
 
@@ -147,6 +147,13 @@ void putHeaderInplace(Writer& writer, const World& world) {
     writer.put(world.difficulty);
     writer.put(world.playerHp);
     writer.put(world.deadTicks);
+    writer.put(world.essence);
+    writer.put(world.heartLevel);
+    writer.put(world.demand.element);
+    writer.put(world.demand.needed);
+    writer.put(world.demand.delivered);
+    writer.put(world.heartHome);
+    writer.put(world.heartTimer);
 }
 
 void getHeaderInplace(Reader& reader, World& world) {
@@ -159,6 +166,13 @@ void getHeaderInplace(Reader& reader, World& world) {
     world.difficulty = reader.get<Difficulty>();
     world.playerHp = reader.get<float>();
     world.deadTicks = reader.get<int>();
+    world.essence = reader.get<int>();
+    world.heartLevel = reader.get<int>();
+    world.demand.element = reader.get<Element>();
+    world.demand.needed = reader.get<int>();
+    world.demand.delivered = reader.get<int>();
+    world.heartHome = reader.get<Tile>();
+    world.heartTimer = reader.get<int>();
 }
 
 void putCollectionsInplace(Writer& writer, const World& world) {

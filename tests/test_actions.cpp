@@ -15,6 +15,8 @@ static World openWorld() {
     }
     world.player = {0.5F, 0.5F};
     world.knowledge.kinds.fill(true);
+    world.structures.clear();
+    world.heartTimer = -1000000;
     return world;
 }
 
