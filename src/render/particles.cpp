@@ -34,6 +34,8 @@ static Burst burstFor(const Event& event) {
         return {50, 110, 1.2F, {255, 226, 150, 255}};
     case EventKind::Teleported:
         return {50, 160, 1.2F, elementColor(Element::Air)};
+    case EventKind::Chipped:
+        return {7, 55, 0.5F, {196, 186, 240, 255}};
     case EventKind::Placed:
         return {6, 30, 0.35F, elementColor(Element::Raw)};
     default:

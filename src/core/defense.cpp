@@ -4,6 +4,7 @@
 
 #include "core/random.hpp"
 #include "core/systems.hpp"
+#include "core/walls.hpp"
 
 namespace ley {
 
@@ -155,6 +156,9 @@ static std::optional<Tile> creatureTarget(const World& world, Vec pos) {
     std::optional<Tile> best;
     float bestScore = std::numeric_limits<float>::max();
     for (const auto& [tile, structure] : world.structures) {
+        if (structure.kind == Kind::Wall) {
+            continue;
+        }
         const float weight = structure.kind == Kind::Beacon ? 0.7F : 1.0F;
         const float score = distance(pos, tileCenter(tile)) * weight;
         if (score < bestScore) {
@@ -220,13 +224,20 @@ static World checkPlayerDeath(World world, bool wasAlive) {
 World moveCreatures(World world) {
     const bool wasAlive = !playerDead(world);
     const std::vector<LightSource> sources = lightSources(world);
+    world = coolWalls(std::move(world));
     for (std::size_t i = 0; i < world.creatures.size(); ++i) {
         Creature creature = world.creatures[i];
         creature.hp -= 0.01F * lightFrom(sources, creature.pos);
         const std::optional<Goal> goal = creatureGoal(world, creature.pos);
         if (goal && distance(creature.pos, goal->pos) > 0.8F) {
-            creature.pos = moveToward(creature.pos, goal->pos, creatureSpeed(world, creature));
+            const Vec next = moveToward(creature.pos, goal->pos, creatureSpeed(world, creature));
+            const WallStep moved = stepPastWalls(world, creature.pos, next);
+            creature.pos = moved.pos;
             creature.slowTicks = std::max(0, creature.slowTicks - 1);
+            if (moved.wall) {
+                const float damage = 0.25F * creatureDamage(world, creature);
+                world = biteWall(std::move(world), *moved.wall, damage);
+            }
         } else if (goal) {
             world = bite(std::move(world), creature, *goal);
         }

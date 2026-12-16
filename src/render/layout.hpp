@@ -8,7 +8,7 @@
 
 namespace ley {
 
-inline constexpr int hotbarSlots = 9;
+inline constexpr int hotbarSlots = 10;
 
 struct HotItem {
     Kind kind;
@@ -16,6 +16,7 @@ struct HotItem {
 };
 
 HotItem hotItem(int index);
+int hotKey(int index);
 std::optional<int> hotIndex(Kind kind, int slot);
 Rectangle hotbarRect(int index, Vector2 screen);
 Rectangle forgePanel(Vector2 screen);

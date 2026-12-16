@@ -1,6 +1,6 @@
 # Leyline
 
-An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs along rune paths, and shape them with glyphs you compose from runes. Feed towers to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
+An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs along rune paths, and shape them with glyphs you compose from runes. Feed towers and raise walls to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
 
 There is no text in the game. Everything is learned by experimenting.
 
@@ -21,9 +21,9 @@ The heart gem next to the hotbar and the arc around the mage show health; the sc
 | Input | Action |
 | --- | --- |
 | `WASD` / arrows | Walk |
-| `1`–`9` / click hotbar | Take path, well, tower, beacon, grower, portal, glyph A–C into your hand (again: empty hand) |
+| `1`–`9`, `0` / click hotbar | Take path, well, tower, beacon, grower, portal, glyph A–C, wall into your hand (again: empty hand) |
 | Left mouse | Place what is in your hand |
-| Left mouse (drag) | Draw a line of paths that follow the drag, corners included |
+| Left mouse (drag) | Draw a line of paths or walls that follow the drag, corners included |
 | Right mouse (hold / drag) | Remove |
 | `Q` | Pipette: pick the structure under the cursor, with its direction and glyph |
 | `X` / `Esc` | Empty your hand (`Esc` closes the forge first, then empties the hand, then saves and returns to the title screen) |

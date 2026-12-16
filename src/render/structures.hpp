@@ -16,6 +16,7 @@ void drawTowerRange(const World& world, Tile tile, const Structure& tower, float
 void drawBeacon(const Structure& beacon, Vector2 center, float time);
 void drawGrower(const Structure& grower, Vector2 center, float time);
 void drawPortal(const Structure& portal, Vector2 center, float time);
+void drawWall(const World& world, Tile tile, const Structure& wall, float time);
 void drawStructure(const World& world, Tile tile, const Structure& structure, float time);
 
 } // namespace ley

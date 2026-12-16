@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "core/random.hpp"
+#include "core/walls.hpp"
 
 namespace ley {
 
@@ -35,7 +36,7 @@ Terrain terrainAt(const World& world, Tile tile) {
 }
 
 bool walkable(const World& world, Tile tile) {
-    return terrainAt(world, tile) != Terrain::Void;
+    return terrainAt(world, tile) != Terrain::Void && !isWall(world, tile);
 }
 
 static int floorDiv(int value, int divisor) {
@@ -78,7 +79,7 @@ const Structure* structureAt(const World& world, Tile tile) {
 }
 
 float structureMaxHp(Kind kind) {
-    constexpr float table[] = {20, 60, 50, 80, 120, 50, 100};
+    constexpr float table[] = {20, 60, 50, 80, 120, 50, 100, 360};
     return table[static_cast<int>(kind)];
 }
 
@@ -142,6 +143,9 @@ bool canPlace(const World& world, const Placement& placement) {
     if (placement.kind == Kind::Well && terrain != Terrain::Leyline) {
         return false;
     }
+    if (placement.kind == Kind::Wall && tileAt(world.player) == placement.tile) {
+        return false;
+    }
     const Structure* existing = structureAt(world, placement.tile);
     if (existing != nullptr && !(existing->kind == Kind::Path && placement.kind == Kind::Path)) {
         return false;
@@ -195,8 +199,8 @@ World newWorld(std::uint64_t seed, Difficulty difficulty) {
     for (const Rune rune : {Rune::Fire, Rune::Earth, Rune::Split}) {
         world.knowledge.runes[static_cast<int>(rune)] = true;
     }
-    for (const Kind kind :
-         {Kind::Path, Kind::Well, Kind::Glyph, Kind::Tower, Kind::Beacon, Kind::Grower}) {
+    for (const Kind kind : {Kind::Path, Kind::Well, Kind::Glyph, Kind::Tower, Kind::Beacon,
+                            Kind::Grower, Kind::Wall}) {
         world.knowledge.kinds[static_cast<int>(kind)] = true;
     }
     world.recipes[0] = {Rune::Fire};

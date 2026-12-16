@@ -40,6 +40,9 @@ void drawStructure(const World& world, Tile tile, const Structure& structure, fl
     case Kind::Portal:
         drawPortal(structure, center, time);
         break;
+    case Kind::Wall:
+        drawWall(world, tile, structure, time);
+        return;
     }
     drawHealth(structure, center);
 }

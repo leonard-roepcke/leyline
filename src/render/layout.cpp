@@ -6,10 +6,14 @@ static constexpr float slotSize = 60.0F;
 static constexpr float slotGap = 10.0F;
 
 HotItem hotItem(int index) {
-    constexpr HotItem items[] = {{Kind::Path, 0},   {Kind::Well, 0},   {Kind::Tower, 0},
-                                 {Kind::Beacon, 0}, {Kind::Grower, 0}, {Kind::Portal, 0},
-                                 {Kind::Glyph, 0},  {Kind::Glyph, 1},  {Kind::Glyph, 2}};
+    constexpr HotItem items[] = {
+        {Kind::Path, 0},   {Kind::Well, 0},  {Kind::Tower, 0}, {Kind::Beacon, 0}, {Kind::Grower, 0},
+        {Kind::Portal, 0}, {Kind::Glyph, 0}, {Kind::Glyph, 1}, {Kind::Glyph, 2},  {Kind::Wall, 0}};
     return items[index];
+}
+
+int hotKey(int index) {
+    return index == 9 ? KEY_ZERO : KEY_ONE + index;
 }
 
 std::optional<int> hotIndex(Kind kind, int slot) {

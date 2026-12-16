@@ -55,6 +55,18 @@ Stroke beltStroke(Tile from, Tile to, Dir dir) {
     return stroke;
 }
 
+Stroke wallStroke(Tile from, Tile to, Dir dir) {
+    Stroke stroke{{{from, Kind::Wall, dir, 0}}, dir};
+    for (const Tile tile : tileLine(from, to)) {
+        stroke.place.push_back({tile, Kind::Wall, dir, 0});
+    }
+    return stroke;
+}
+
+Stroke strokeOf(Kind kind, Tile from, Tile to, Dir dir) {
+    return kind == Kind::Wall ? wallStroke(from, to, dir) : beltStroke(from, to, dir);
+}
+
 template <typename Item>
 static std::vector<Item> appended(std::vector<Item> base, std::vector<Item> extra) {
     base.insert(base.end(), std::make_move_iterator(extra.begin()),

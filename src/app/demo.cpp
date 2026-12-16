@@ -70,6 +70,23 @@ static World layOut(World world, Tile well) {
     return arm(std::move(world), at(7, 3), Element::Ice, 6);
 }
 
+static World raiseWalls(World world, Tile well) {
+    for (int row = -4; row <= 6; ++row) {
+        world = put(std::move(world), {well.col + 10, well.row + row}, Kind::Wall, Dir::East, 0);
+    }
+    for (int col = 8; col <= 9; ++col) {
+        world = put(std::move(world), {well.col + col, well.row - 4}, Kind::Wall, Dir::East, 0);
+    }
+    world.structures.at({well.col + 10, well.row + 5}).hp = structureMaxHp(Kind::Wall) * 0.6F;
+    world.structures.at({well.col + 10, well.row + 2}).hp = structureMaxHp(Kind::Wall) * 0.75F;
+    for (const int row : {2, 5}) {
+        const Vec pos{static_cast<float>(well.col) + 11.6F,
+                      static_cast<float>(well.row + row) + 0.5F};
+        world.creatures.push_back({pos, 60.0F, 60.0F, 0});
+    }
+    return world;
+}
+
 static World addCreatures(World world, Tile well) {
     for (int i = 0; i < 4; ++i) {
         const float angle = -0.6F + static_cast<float>(i) * 0.45F;
@@ -99,6 +116,7 @@ World demoWorld(std::uint64_t seed) {
     }
     world = layOut(std::move(world), well);
     world.player = tileCenter({well.col + 1, well.row + 2});
+    world = raiseWalls(std::move(world), well);
     world = addCreatures(std::move(world), well);
     world.tick = firstPulseOf(world) - 20 * ticksPerSecond;
     return world;

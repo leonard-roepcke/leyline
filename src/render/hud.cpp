@@ -80,8 +80,8 @@ static void drawKnowledge(const World& world) {
         const Vector2 center{48.0F + static_cast<float>(i) * 40.0F, 48.0F};
         drawRune(rune, center, 11.0F, known ? runeColor(rune) : fade(dim, 0.5F));
     }
-    const Kind kinds[] = {Kind::Path,   Kind::Well,   Kind::Glyph, Kind::Tower,
-                          Kind::Beacon, Kind::Grower, Kind::Portal};
+    const Kind kinds[] = {Kind::Path,   Kind::Well,   Kind::Glyph,  Kind::Tower,
+                          Kind::Beacon, Kind::Grower, Kind::Portal, Kind::Wall};
     for (int i = 0; i < kindCount; ++i) {
         const bool known = world.knowledge.kinds[static_cast<int>(kinds[i])];
         drawKindIcon(kinds[i], {48.0F + static_cast<float>(i) * 40.0F, 88.0F}, 12.0F,

@@ -97,6 +97,9 @@ void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir 
     case Kind::Portal:
         portalIcon(center, size, color, angle);
         break;
+    case Kind::Wall:
+        drawWallIcon(center, size, color);
+        break;
     }
 }
 
