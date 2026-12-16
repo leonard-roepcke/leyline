@@ -14,16 +14,37 @@ struct Writer {
 
     template <typename Value> void put(const Value& value) {
         static_assert(std::is_trivially_copyable_v<Value>);
+        static_assert(std::has_unique_object_representations_v<Value> ||
+                          std::is_floating_point_v<Value> || std::is_same_v<Value, Vec>,
+                      "types with padding must be written field by field");
         const auto offset = bytes.size();
         bytes.resize(offset + sizeof(Value));
         std::memcpy(bytes.data() + offset, &value, sizeof(Value));
     }
 
+    void putOrb(const Orb& orb) {
+        put(orb.element);
+        put(orb.power);
+    }
+
     void putOrbs(const std::vector<Orb>& orbs) {
         put(static_cast<std::uint32_t>(orbs.size()));
         for (const Orb& orb : orbs) {
-            put(orb);
+            putOrb(orb);
         }
+    }
+
+    void putMoving(const MovingOrb& moving) {
+        putOrb(moving.orb);
+        put(moving.tile);
+        put(moving.progress);
+    }
+
+    void putCreature(const Creature& creature) {
+        put(creature.pos);
+        put(creature.hp);
+        put(creature.maxHp);
+        put(creature.slowTicks);
     }
 };
 
@@ -52,10 +73,34 @@ struct Reader {
         return size;
     }
 
+    Orb getOrb() {
+        Orb orb;
+        orb.element = get<Element>();
+        orb.power = get<int>();
+        return orb;
+    }
+
+    MovingOrb getMoving() {
+        MovingOrb moving;
+        moving.orb = getOrb();
+        moving.tile = get<Tile>();
+        moving.progress = get<float>();
+        return moving;
+    }
+
+    Creature getCreature() {
+        Creature creature;
+        creature.pos = get<Vec>();
+        creature.hp = get<float>();
+        creature.maxHp = get<float>();
+        creature.slowTicks = get<int>();
+        return creature;
+    }
+
     std::vector<Orb> getOrbs() {
         std::vector<Orb> orbs(count());
         for (Orb& orb : orbs) {
-            orb = get<Orb>();
+            orb = getOrb();
         }
         return orbs;
     }
@@ -125,11 +170,11 @@ void putCollectionsInplace(Writer& writer, const World& world) {
     }
     writer.put(static_cast<std::uint32_t>(world.orbs.size()));
     for (const MovingOrb& moving : world.orbs) {
-        writer.put(moving);
+        writer.putMoving(moving);
     }
     writer.put(static_cast<std::uint32_t>(world.creatures.size()));
     for (const Creature& creature : world.creatures) {
-        writer.put(creature);
+        writer.putCreature(creature);
     }
 }
 
@@ -146,10 +191,10 @@ void getCollectionsInplace(Reader& reader, World& world) {
         world.structures[tile] = getStructure(reader);
     }
     for (std::uint32_t i = reader.count(); i > 0 && reader.ok; --i) {
-        world.orbs.push_back(reader.get<MovingOrb>());
+        world.orbs.push_back(reader.getMoving());
     }
     for (std::uint32_t i = reader.count(); i > 0 && reader.ok; --i) {
-        world.creatures.push_back(reader.get<Creature>());
+        world.creatures.push_back(reader.getCreature());
     }
 }
 

@@ -218,3 +218,13 @@ TEST_CASE("glyphs feed an adjacent tower without a path") {
     world = run(std::move(world), 200);
     CHECK(!structureAt(world, {3, 0})->inputs.empty());
 }
+
+TEST_CASE("serialization writes fields, not padded structs") {
+    World world = testWorld();
+    const std::size_t before = serialize(world).size();
+    world.orbs.push_back({{Element::Fire, 4}, {1, 0}, 0.5F});
+    world.creatures.push_back({{1.0F, 2.0F}, 3.0F, 4.0F, 5});
+    constexpr std::size_t movingBytes = 1 + 4 + 8 + 4;
+    constexpr std::size_t creatureBytes = 8 + 4 + 4 + 4;
+    CHECK(serialize(world).size() == before + movingBytes + creatureBytes);
+}
