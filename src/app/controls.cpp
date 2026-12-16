@@ -22,7 +22,7 @@ static Ui holdSlot(Ui ui, int index) {
 
 static Ui selectSlot(Ui ui, const World& world) {
     for (int i = 0; i < hotbarSlots; ++i) {
-        if (IsKeyPressed(KEY_ONE + i) && slotUnlocked(world, i)) {
+        if (IsKeyPressed(hotKey(i)) && slotUnlocked(world, i)) {
             ui = holdSlot(ui, i);
         }
     }
@@ -151,11 +151,11 @@ static Ui pipette(Ui ui, const World& world, Tile tile) {
     return ui;
 }
 
-static Controls dragBelt(Controls controls, Tile tile) {
+static Controls dragBelt(Controls controls, Tile tile, Kind kind) {
     if (!controls.drag.lastBuild || *controls.drag.lastBuild == tile) {
         return controls;
     }
-    const Stroke stroke = beltStroke(*controls.drag.lastBuild, tile, controls.ui.dir);
+    const Stroke stroke = strokeOf(kind, *controls.drag.lastBuild, tile, controls.ui.dir);
     controls.input.place.insert(controls.input.place.end(), stroke.place.begin(),
                                 stroke.place.end());
     controls.ui.dir = stroke.dir;
@@ -174,10 +174,10 @@ static Controls buildAction(Controls controls, Tile tile) {
         controls.drag.lastBuild = tile;
         return controls;
     }
-    if (item.kind != Kind::Path) {
+    if (item.kind != Kind::Path && item.kind != Kind::Wall) {
         return controls;
     }
-    return dragBelt(std::move(controls), tile);
+    return dragBelt(std::move(controls), tile, item.kind);
 }
 
 static Controls removeAction(Controls controls, Tile tile) {

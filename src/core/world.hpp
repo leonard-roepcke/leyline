@@ -18,9 +18,9 @@ enum class Difficulty : std::uint8_t { Easy, Normal, Hard };
 
 enum class CreatureKind : std::uint8_t { Shade, Brute, Wisp };
 
-enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal };
+enum class Kind : std::uint8_t { Path, Well, Glyph, Tower, Beacon, Grower, Portal, Wall };
 
-inline constexpr int kindCount = 7;
+inline constexpr int kindCount = 8;
 inline constexpr int glyphSlots = 3;
 
 enum class Relic : std::uint8_t {
@@ -89,6 +89,7 @@ enum class EventKind : std::uint8_t {
     Teleported,
     PlayerDied,
     Respawned,
+    Chipped,
 };
 
 struct Event {

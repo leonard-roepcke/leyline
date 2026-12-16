@@ -83,6 +83,8 @@ static std::vector<ToneSpec> tonesFor(EventKind kind) {
         return {{392, 392, 0.15F, 0, 0.3F}, {523, 523, 0.15F, 0, 0.3F}, {784, 1046, 0.4F, 0, 0.3F}};
     case EventKind::Teleported:
         return {{200, 1400, 0.7F, 0.1F, 0.35F}};
+    case EventKind::Chipped:
+        return {{180, 90, 0.07F, 0.6F, 0.12F}};
     }
     return {};
 }
