@@ -22,6 +22,10 @@ There is no text in the game. Everything is learned by experimenting.
 | Mouse wheel | Zoom |
 | `F5` / `F9` | Save / load (autosaves every minute and on exit) |
 
+## Update
+
+`./update.sh` pulls the latest version, builds it, runs the tests and links `~/.local/bin/leyline`, so afterwards you can start the game with `leyline`.
+
 ## Build
 
 Requires CMake 3.24+ and a C++20 compiler. raylib and doctest are fetched automatically.
