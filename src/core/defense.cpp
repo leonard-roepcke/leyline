@@ -7,15 +7,7 @@
 
 namespace ley {
 
-struct TowerStats {
-    float range;
-    float damage;
-    int cooldown;
-    int slow;
-    int chain;
-};
-
-static TowerStats towerStats(Element element) {
+TowerStats towerStats(Element element) {
     constexpr TowerStats table[] = {
         {4.0F, 1.0F, 30, 0, 0},   {5.0F, 2.0F, 24, 0, 0}, {5.0F, 1.0F, 24, 90, 0},
         {3.5F, 3.0F, 40, 0, 0},   {8.0F, 1.2F, 20, 0, 0}, {6.0F, 2.0F, 18, 60, 0},

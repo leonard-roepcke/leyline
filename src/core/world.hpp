@@ -135,6 +135,20 @@ struct Input {
 inline constexpr int ticksPerSecond = 60;
 inline constexpr int pulsePeriod = 60 * ticksPerSecond;
 inline constexpr int firstPulse = 2 * pulsePeriod;
+inline constexpr int wellPeriod = 40;
+inline constexpr float growCost = 16.0F;
+inline constexpr float portalCharge = 48.0F;
+inline constexpr int growReach = 8;
+
+struct TowerStats {
+    float range;
+    float damage;
+    int cooldown;
+    int slow;
+    int chain;
+};
+
+TowerStats towerStats(Element element);
 
 World newWorld(std::uint64_t seed);
 World step(World world, const Input& input);

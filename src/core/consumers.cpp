@@ -7,9 +7,6 @@
 namespace ley {
 
 static constexpr float beaconDecay = 0.9993F;
-static constexpr float growCost = 16.0F;
-static constexpr float portalCharge = 48.0F;
-static constexpr int growReach = 8;
 
 static float beaconFactor(Element element) {
     switch (element) {

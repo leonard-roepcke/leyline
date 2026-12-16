@@ -8,7 +8,6 @@
 namespace ley {
 
 static constexpr float orbSpeed = 0.06F;
-static constexpr int wellPeriod = 40;
 static constexpr int maxGlyphOutputs = 8;
 
 int inputCapacity(Kind kind) {
