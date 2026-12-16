@@ -37,6 +37,14 @@ Color runeColor(Rune rune) {
     }
 }
 
+Color kindColor(Kind kind) {
+    constexpr Color table[] = {
+        {150, 200, 255, 255}, {79, 227, 255, 255}, {255, 150, 220, 255}, {255, 104, 72, 255},
+        {255, 214, 120, 255}, {90, 255, 138, 255}, {190, 110, 255, 255},
+    };
+    return table[static_cast<int>(kind)];
+}
+
 Color fade(Color color, float alpha) {
     return ColorAlpha(color, alpha * static_cast<float>(color.a) / 255.0F);
 }
@@ -139,9 +147,9 @@ void drawGlow(Vector2 center, float radius, Color color) {
 void drawOrb(Orb orb, Vector2 center, float scale) {
     const float radius = (2.5F + std::sqrt(static_cast<float>(orb.power)) * 1.1F) * scale;
     const Color color = elementColor(orb.element);
-    drawGlow(center, radius * 2.6F, fade(color, 0.35F));
+    drawGlow(center, radius * 2.8F, fade(color, 0.45F));
     DrawCircleV(center, radius, color);
-    DrawCircleV(center, radius * 0.45F, fade(WHITE, 0.8F));
+    DrawCircleV(center, radius * 0.5F, mix(color, WHITE, 0.8F));
 }
 
 void drawLock(Vector2 center, float size, Color color) {

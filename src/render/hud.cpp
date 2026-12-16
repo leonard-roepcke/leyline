@@ -5,6 +5,7 @@
 
 #include "render/layout.hpp"
 #include "render/palette.hpp"
+#include "render/structures.hpp"
 
 namespace ley {
 
@@ -23,44 +24,49 @@ static Vector2 centerOf(Rectangle rect) {
 }
 
 bool slotUnlocked(const World& world, int index) {
+    if (index < 0 || index >= hotbarSlots) {
+        return false;
+    }
     return world.knowledge.kinds[static_cast<int>(hotItem(index).kind)];
 }
 
-static void drawMiniRecipe(const Recipe& recipe, Vector2 center, float spacing) {
-    for (int i = 0; i < recipeCells; ++i) {
-        const Rune rune = recipe[static_cast<std::size_t>(i)];
-        const Vector2 dot{center.x + static_cast<float>(i % 3 - 1) * spacing,
-                          center.y + static_cast<float>(i / 3 - 1) * spacing};
-        if (rune == Rune::None) {
-            DrawCircleV(dot, 1.5F, dim);
-            continue;
-        }
-        drawRune(rune, dot, spacing * 0.38F, runeColor(rune));
+static void drawSlotIcon(const World& world, const Ui& ui, int index, Rectangle rect, float time) {
+    const Vector2 center = centerOf(rect);
+    const HotItem item = hotItem(index);
+    const bool selected = ui.slot.has_value() && *ui.slot == index;
+    if (!slotUnlocked(world, index)) {
+        drawLock(center, 9.0F, dim);
+        return;
     }
+    if (item.kind == Kind::Glyph) {
+        const Recipe& recipe = world.recipes[static_cast<std::size_t>(item.slot)];
+        const std::vector<Orb> outputs = previewRecipe(recipe);
+        const Color tint = outputs.empty() ? dim : elementColor(outputs.front().element);
+        drawRuneCircle(recipe, center, 19.0F, selected ? time * 0.8F : 0.0F, tint);
+        return;
+    }
+    const Color color = kindColor(item.kind);
+    if (selected) {
+        drawGlow(center, 30.0F, fade(color, 0.25F));
+        drawKindIconFacing(item.kind, center, 18.0F, mix(color, WHITE, 0.3F), ui.dir);
+        return;
+    }
+    drawKindIcon(item.kind, center, 17.0F, fade(color, 0.75F));
 }
 
-static void drawHotbar(const World& world, const Ui& ui, Vector2 screen) {
+static void drawHotbar(const World& world, const Ui& ui, Vector2 screen, float time) {
     const Rectangle first = hotbarRect(0, screen);
     const Rectangle last = hotbarRect(hotbarSlots - 1, screen);
     panel({first.x - 12, first.y - 12, last.x + last.width - first.x + 24, first.height + 24},
           0.3F);
     for (int i = 0; i < hotbarSlots; ++i) {
         const Rectangle rect = hotbarRect(i, screen);
-        const bool selected = i == ui.slot;
-        const bool unlocked = slotUnlocked(world, i);
+        const bool selected = ui.slot.has_value() && *ui.slot == i;
         DrawRectangleRounded(rect, 0.25F, 6, {21, 21, 42, 255});
         DrawRectangleRoundedLinesEx(rect, 0.25F, 6, selected ? 2.5F : 1.5F,
                                     selected ? Color{180, 220, 255, 255} : panelLine);
-        const Vector2 center = centerOf(rect);
-        const HotItem item = hotItem(i);
-        if (!unlocked) {
-            drawLock(center, 9.0F, dim);
-        } else if (item.kind == Kind::Glyph) {
-            drawMiniRecipe(world.recipes[static_cast<std::size_t>(item.slot)], center, 15.0F);
-        } else {
-            drawKindIcon(item.kind, center, 16.0F, selected ? WHITE : Color{170, 170, 210, 255});
-        }
-        if (selected && unlocked) {
+        drawSlotIcon(world, ui, i, rect, time);
+        if (selected && slotUnlocked(world, i) && hotItem(i).kind == Kind::Glyph) {
             drawArrow({rect.x + rect.width - 10, rect.y + 10}, ui.dir, 5.0F, WHITE);
         }
     }
@@ -78,8 +84,8 @@ static void drawKnowledge(const World& world) {
                           Kind::Beacon, Kind::Grower, Kind::Portal};
     for (int i = 0; i < kindCount; ++i) {
         const bool known = world.knowledge.kinds[static_cast<int>(kinds[i])];
-        drawKindIcon(kinds[i], {48.0F + static_cast<float>(i) * 40.0F, 88.0F}, 11.0F,
-                     known ? Color{190, 190, 230, 255} : fade(dim, 0.5F));
+        drawKindIcon(kinds[i], {48.0F + static_cast<float>(i) * 40.0F, 88.0F}, 12.0F,
+                     known ? kindColor(kinds[i]) : fade(dim, 0.5F));
     }
 }
 
@@ -151,7 +157,7 @@ void drawHud(const World& world, const TerrainCache& cache, const Ui& ui, Vector
              float time) {
     drawKnowledge(world);
     drawPulseRing(world, screen, time);
-    drawHotbar(world, ui, screen);
+    drawHotbar(world, ui, screen, time);
     drawMinimap(world, cache, screen);
 }
 

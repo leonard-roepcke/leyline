@@ -9,6 +9,7 @@
 #include "audio/sound.hpp"
 #include "render/bloom.hpp"
 #include "render/hud.hpp"
+#include "render/layout.hpp"
 #include "render/particles.hpp"
 #include "render/scene.hpp"
 
@@ -22,6 +23,8 @@ struct Options {
     bool demo = false;
     int frames = 1;
     bool hidden = false;
+    float zoom = 1.0F;
+    int ghost = -1;
 };
 
 static Options parseOptions(int argc, char** argv) {
@@ -37,6 +40,10 @@ static Options parseOptions(int argc, char** argv) {
             options.seed = std::strtoull(argv[++i], nullptr, 10);
         } else if (arg == "--frames" && hasValue) {
             options.frames = std::max(1, static_cast<int>(std::strtol(argv[++i], nullptr, 10)));
+        } else if (arg == "--zoom" && hasValue) {
+            options.zoom = std::strtof(argv[++i], nullptr);
+        } else if (arg == "--ghost" && hasValue) {
+            options.ghost = static_cast<int>(std::strtol(argv[++i], nullptr, 10));
         } else if (arg == "--hidden") {
             options.hidden = true;
         } else if (arg == "--forge") {
@@ -73,6 +80,16 @@ static void composite(const World& world, const TerrainCache& cache, const Ui& u
     }
 }
 
+static std::optional<Ghost> snapshotGhost(const World& world, const Ui& ui) {
+    if (!ui.slot || *ui.slot < 0 || *ui.slot >= hotbarSlots) {
+        return std::nullopt;
+    }
+    const HotItem item = hotItem(*ui.slot);
+    const Tile origin = tileAt(world.player);
+    const Placement placement{{origin.col - 4, origin.row - 1}, item.kind, ui.dir, item.slot};
+    return Ghost{placement, canPlace(world, placement)};
+}
+
 static int runSnapshot(const Options& options) {
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
     InitWindow(1600, 900, "Leyline");
@@ -86,13 +103,16 @@ static int runSnapshot(const Options& options) {
     Ui ui;
     ui.forge = options.forge;
     ui.forgeSlot = 1;
+    ui.zoom = options.zoom;
+    ui.slot = options.ghost >= 0 ? std::optional<int>{options.ghost} : std::nullopt;
+    const std::optional<Ghost> ghost = snapshotGhost(world, ui);
     const Bloom bloom = loadBloom(1600, 900);
     RenderTexture2D output = LoadRenderTexture(1600, 900);
     const float time = static_cast<float>(options.ticks) / 60.0F;
     const TerrainCache cache = warmAround(TerrainCache{}, world);
     const double start = GetTime();
     for (int frame = 0; frame < options.frames; ++frame) {
-        renderScene(world, cache, ui, bloom, screen, time, std::nullopt, particles);
+        renderScene(world, cache, ui, bloom, screen, time, ghost, particles);
         BeginTextureMode(output);
         composite(world, cache, ui, bloom, screen, time);
         EndTextureMode();

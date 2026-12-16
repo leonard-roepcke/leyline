@@ -1,68 +1,111 @@
+#include <algorithm>
 #include <cmath>
 
 #include "render/palette.hpp"
+#include "render/shapes.hpp"
 
 namespace ley {
 
-static void diamond(Vector2 center, float width, float height, Color color) {
-    const Vector2 top{center.x, center.y - height};
-    const Vector2 bottom{center.x, center.y + height};
-    const Vector2 left{center.x - width, center.y};
-    const Vector2 right{center.x + width, center.y};
-    DrawTriangle(top, left, right, color);
-    DrawTriangle(left, bottom, right, color);
+static void beltIcon(Vector2 center, float size, Color color, float facing) {
+    DrawLineEx(polar(center, facing, -size), polar(center, facing, size), size * 0.75F,
+               fade(color, 0.3F));
+    for (const float offset : {-0.25F, 0.45F}) {
+        drawChevron(polar(center, facing, size * offset), facing, size * 0.4F,
+                    std::max(1.5F, size * 0.14F), color);
+    }
 }
 
-static void sprout(Vector2 center, float size, Color color) {
-    const float thick = std::max(1.5F, size * 0.14F);
-    DrawLineEx({center.x, center.y + size * 0.8F}, {center.x, center.y - size * 0.4F}, thick,
-               color);
-    DrawLineEx({center.x, center.y}, {center.x - size * 0.6F, center.y - size * 0.5F}, thick,
-               color);
-    DrawLineEx({center.x, center.y - size * 0.2F}, {center.x + size * 0.6F, center.y - size * 0.8F},
-               thick, color);
-    DrawCircleV({center.x - size * 0.6F, center.y - size * 0.5F}, size * 0.18F, color);
-    DrawCircleV({center.x + size * 0.6F, center.y - size * 0.8F}, size * 0.18F, color);
+static void wellIcon(Vector2 center, float size, Color color) {
+    const float thick = std::max(1.2F, size * 0.12F);
+    DrawRing(center, size * 0.85F - thick, size * 0.85F, 0, 360, 28, color);
+    DrawRing(center, size * 0.55F - thick * 0.7F, size * 0.55F, 0, 360, 24, fade(color, 0.6F));
+    DrawCircleV(center, size * 0.25F, color);
+    DrawCircleV(center, size * 0.12F, WHITE);
+}
+
+static void glyphIcon(Vector2 center, float size, Color color) {
+    const float thick = std::max(1.2F, size * 0.1F);
+    DrawRing(center, size * 0.8F - thick, size * 0.8F, 0, 360, 28, color);
+    drawStarLines(center, 3, size * 0.48F, size * 0.24F, -tau / 4.0F, thick, color);
+    for (int i = 0; i < 3; ++i) {
+        DrawCircleV(polar(center, tau / 12.0F + static_cast<float>(i) * tau / 3.0F, size * 0.75F),
+                    size * 0.17F, color);
+    }
+}
+
+static void towerIcon(Vector2 center, float size, Color color, float facing) {
+    drawStarLines(center, 4, size, size * 0.45F, tau / 8.0F, std::max(1.2F, size * 0.1F), color);
+    drawKite(center, facing, size * 0.95F, size * 0.3F, size * 0.5F, color);
+}
+
+static void beaconIcon(Vector2 center, float size, Color color) {
+    drawGlow(center, size * 1.2F, fade(color, 0.35F));
+    for (int i = 0; i < 8; ++i) {
+        const float angle = static_cast<float>(i) * tau / 8.0F;
+        const float length = size * (i % 2 == 0 ? 0.6F : 0.35F);
+        drawSpike(polar(center, angle, size * 0.35F), angle, length, size * 0.22F, color);
+    }
+    DrawCircleV(center, size * 0.3F, color);
+}
+
+static void growerIcon(Vector2 center, float size, Color color, float facing) {
+    const float thick = std::max(1.5F, size * 0.16F);
+    for (const float side : {-0.7F, 0.7F}) {
+        drawVine(center, facing + tau / 2.0F + side, size * 0.5F, side * 0.6F, thick * 0.8F,
+                 fade(color, 0.6F));
+    }
+    for (int i = 0; i < 3; ++i) {
+        const float spread = static_cast<float>(i - 1) * 0.6F;
+        const float length = size * (i == 1 ? 1.0F : 0.8F);
+        drawVine(center, facing + spread, length, 0.35F, thick, color);
+        DrawCircleV(vinePoint(center, facing + spread, length, 0.35F, 1.0F), thick * 0.9F, color);
+    }
+    DrawCircleV(center, size * 0.25F, color);
+}
+
+static void portalIcon(Vector2 center, float size, Color color, float facing) {
+    const float thick = std::max(1.2F, size * 0.12F);
+    DrawRing(center, size * 0.85F - thick, size * 0.85F, 0, 360, 28, color);
+    for (int i = 0; i < 3; ++i) {
+        drawSpiralArm(center, size * 0.1F, size * 0.75F, static_cast<float>(i) * tau / 3.0F, 2.4F,
+                      thick * 1.2F, fade(color, 0.8F));
+    }
+    drawSpike(polar(center, facing, size * 0.8F), facing, size * 0.4F, size * 0.5F, color);
+}
+
+void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir facing) {
+    const float angle = dirAngle(facing);
+    switch (kind) {
+    case Kind::Path:
+        beltIcon(center, size, color, angle);
+        break;
+    case Kind::Well:
+        wellIcon(center, size, color);
+        break;
+    case Kind::Glyph:
+        glyphIcon(center, size, color);
+        break;
+    case Kind::Tower:
+        towerIcon(center, size, color, angle);
+        break;
+    case Kind::Beacon:
+        beaconIcon(center, size, color);
+        break;
+    case Kind::Grower:
+        growerIcon(center, size, color, angle);
+        break;
+    case Kind::Portal:
+        portalIcon(center, size, color, angle);
+        break;
+    }
 }
 
 void drawKindIcon(Kind kind, Vector2 center, float size, Color color) {
-    const float thick = std::max(1.5F, size * 0.14F);
-    switch (kind) {
-    case Kind::Path:
-        DrawRectangleRounded({center.x - size, center.y - size * 0.3F, size * 2, size * 0.6F}, 0.5F,
-                             6, fade(color, 0.35F));
-        drawArrow({center.x + size * 0.2F, center.y}, Dir::East, size * 0.4F, color);
-        break;
-    case Kind::Well:
-        DrawPolyLinesEx(center, 6, size * 0.85F, 30, thick, color);
-        DrawCircleV(center, size * 0.3F, color);
-        break;
-    case Kind::Glyph:
-        DrawRectangleRoundedLinesEx(
-            {center.x - size * 0.8F, center.y - size * 0.8F, size * 1.6F, size * 1.6F}, 0.3F, 6,
-            thick, color);
-        for (int i = 0; i < recipeCells; ++i) {
-            DrawCircleV({center.x + static_cast<float>(i % 3 - 1) * size * 0.45F,
-                         center.y + static_cast<float>(i / 3 - 1) * size * 0.45F},
-                        size * 0.1F, color);
-        }
-        break;
-    case Kind::Tower:
-        DrawCircleLinesV(center, size * 0.85F, color);
-        diamond(center, size * 0.35F, size * 0.6F, color);
-        break;
-    case Kind::Beacon:
-        drawGlow(center, size * 1.2F, fade(color, 0.4F));
-        diamond(center, size * 0.3F, size * 0.9F, color);
-        break;
-    case Kind::Grower:
-        sprout(center, size, color);
-        break;
-    case Kind::Portal:
-        DrawRing(center, size * 0.6F, size * 0.85F, 0, 360, 28, color);
-        DrawRing(center, size * 0.2F, size * 0.32F, 0, 360, 16, fade(color, 0.7F));
-        break;
+    if (kind == Kind::Tower) {
+        towerIcon(center, size, color, -tau / 8.0F);
+        return;
     }
+    drawKindIconFacing(kind, center, size, color, kind == Kind::Path ? Dir::East : Dir::North);
 }
 
 } // namespace ley

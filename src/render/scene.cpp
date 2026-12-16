@@ -5,7 +5,10 @@
 #include <vector>
 
 #include "core/random.hpp"
+#include "render/actors.hpp"
+#include "render/ghost.hpp"
 #include "render/palette.hpp"
+#include "render/structures.hpp"
 
 namespace ley {
 
@@ -13,8 +16,6 @@ static constexpr Color voidColor{3, 3, 10, 255};
 static constexpr Color groundDark{19, 18, 38, 255};
 static constexpr Color groundLit{50, 44, 96, 255};
 static constexpr Color islandEdge{122, 92, 255, 255};
-static constexpr Color pathColor{44, 42, 84, 255};
-static constexpr Color shadowRed{255, 59, 92, 255};
 
 Vector2 toPx(Vec pos) {
     return {pos.px * tilePx, pos.py * tilePx};
@@ -205,167 +206,6 @@ static void drawRelics(const World& world, const std::vector<TileView>& tiles, f
     }
 }
 
-static void drawPath(const Structure& structure, Vector2 center) {
-    const bool horizontal = structure.dir == Dir::East || structure.dir == Dir::West;
-    const Rectangle strip = horizontal ? Rectangle{center.x - tilePx / 2, center.y - 7, tilePx, 14}
-                                       : Rectangle{center.x - 7, center.y - tilePx / 2, 14, tilePx};
-    DrawRectangleRec(strip, pathColor);
-    DrawRectangleLinesEx(strip, 1.0F, Color{70, 66, 130, 255});
-    drawArrow(center, structure.dir, 5.0F, Color{110, 106, 180, 255});
-}
-
-static void drawGlyph(const World& world, const Structure& structure, Vector2 center) {
-    const Recipe& recipe = world.recipes[static_cast<std::size_t>(structure.slot)];
-    const Color tint = elementColor(structure.tint);
-    const bool busy = structure.timer > 0;
-    if (busy) {
-        drawGlow(center, 28.0F, fade(tint, 0.35F));
-    }
-    DrawRectangleRounded({center.x - 13, center.y - 13, 26, 26}, 0.3F, 6, {21, 21, 42, 255});
-    DrawRectangleRoundedLinesEx({center.x - 13, center.y - 13, 26, 26}, 0.3F, 6, 2.0F, tint);
-    for (int i = 0; i < recipeCells; ++i) {
-        const Rune rune = recipe[static_cast<std::size_t>(i)];
-        if (rune != Rune::None) {
-            DrawCircleV({center.x + static_cast<float>(i % 3 - 1) * 7.0F,
-                         center.y + static_cast<float>(i / 3 - 1) * 7.0F},
-                        2.4F, runeColor(rune));
-        }
-    }
-}
-
-static void drawTower(const Structure& structure, Vector2 center, float time) {
-    const Color tint = elementColor(structure.tint);
-    const float charge = std::min(1.0F, static_cast<float>(structure.inputs.size()) / 3.0F);
-    drawGlow(center, 22.0F + charge * 14.0F, fade(tint, 0.2F + charge * 0.3F));
-    DrawCircleV(center, 13.0F, {16, 16, 36, 255});
-    DrawRing(center, 12.0F, 14.0F, 0, 360, 24, tint);
-    const float bob = std::sin(time * 3.0F) * 1.5F;
-    DrawTriangle({center.x, center.y - 10 + bob}, {center.x - 6, center.y + bob},
-                 {center.x + 6, center.y + bob}, tint);
-    DrawTriangle({center.x - 6, center.y + bob}, {center.x, center.y + 10 + bob},
-                 {center.x + 6, center.y + bob}, mix(tint, BLACK, 0.3F));
-}
-
-static void drawBeacon(const Structure& structure, Vector2 center, float time) {
-    const float radius = beaconRadius(structure.energy);
-    const Color gold{255, 226, 150, 255};
-    drawGlow(center, radius * tilePx * 0.5F, fade(gold, 0.08F));
-    drawGlow(center, 30.0F, fade(gold, 0.5F));
-    const float sway = std::sin(time * 1.7F) * 2.0F;
-    DrawTriangle({center.x, center.y - 16 + sway}, {center.x - 6, center.y},
-                 {center.x + 6, center.y}, gold);
-    DrawTriangle({center.x - 6, center.y}, {center.x, center.y + 12}, {center.x + 6, center.y},
-                 mix(gold, BLACK, 0.35F));
-}
-
-static void drawPortal(const Structure& structure, Vector2 center, float time) {
-    const float charge = std::min(1.0F, structure.energy / 48.0F);
-    const Color violet{170, 120, 255, 255};
-    drawGlow(center, 20.0F + charge * 20.0F, fade(violet, 0.2F + charge * 0.5F));
-    DrawRing(center, 10.0F, 14.0F, 0, 360, 32, violet);
-    DrawRing(center, 4.0F, 9.0F, time * 200.0F, time * 200.0F + 360.0F * charge, 24,
-             fade(elementColor(Element::Air), 0.8F));
-    drawArrow({center.x + static_cast<float>(dirCol(structure.dir)) * 12.0F,
-               center.y + static_cast<float>(dirRow(structure.dir)) * 12.0F},
-              structure.dir, 5.0F, violet);
-}
-
-static void drawHealth(const Structure& structure, Vector2 center) {
-    const float ratio = structure.hp / structureMaxHp(structure.kind);
-    if (ratio >= 0.999F) {
-        return;
-    }
-    DrawRectangleRec({center.x - 12, center.y + 13, 24, 3}, fade(BLACK, 0.7F));
-    DrawRectangleRec({center.x - 12, center.y + 13, 24 * ratio, 3}, shadowRed);
-}
-
-static void drawStructure(const World& world, Tile tile, const Structure& structure, float time) {
-    const Vector2 center = tilePx2(tile);
-    switch (structure.kind) {
-    case Kind::Path:
-        drawPath(structure, center);
-        break;
-    case Kind::Well:
-        drawGlow(center, 30.0F,
-                 fade(elementColor(Element::Raw), 0.35F + 0.15F * std::sin(time * 4)));
-        drawKindIcon(Kind::Well, center, 13.0F, elementColor(Element::Raw));
-        break;
-    case Kind::Glyph:
-        drawGlyph(world, structure, center);
-        break;
-    case Kind::Tower:
-        drawTower(structure, center, time);
-        break;
-    case Kind::Beacon:
-        drawBeacon(structure, center, time);
-        break;
-    case Kind::Grower:
-        drawKindIcon(Kind::Grower, center, 12.0F, elementColor(Element::Life));
-        DrawRing(center, 13.0F, 15.0F, 0, 360.0F * std::min(1.0F, structure.energy / 16.0F), 24,
-                 fade(elementColor(Element::Life), 0.7F));
-        break;
-    case Kind::Portal:
-        drawPortal(structure, center, time);
-        break;
-    }
-    drawHealth(structure, center);
-}
-
-static bool inRange(const TileRange& range, Tile tile) {
-    return tile.col >= range.minCol && tile.col <= range.maxCol && tile.row >= range.minRow &&
-           tile.row <= range.maxRow;
-}
-
-static void drawOrbs(const World& world, const TileRange& range) {
-    for (const MovingOrb& moving : world.orbs) {
-        if (!inRange(range, moving.tile)) {
-            continue;
-        }
-        const Structure* path = structureAt(world, moving.tile);
-        const Dir dir = path == nullptr ? Dir::East : path->dir;
-        const float shift = (std::min(moving.progress, 1.0F) - 0.5F) * tilePx;
-        const Vector2 center = tilePx2(moving.tile);
-        drawOrb(moving.orb,
-                {center.x + static_cast<float>(dirCol(dir)) * shift,
-                 center.y + static_cast<float>(dirRow(dir)) * shift},
-                1.0F);
-    }
-}
-
-static void drawCreatures(const World& world, float time) {
-    int index = 0;
-    for (const Creature& creature : world.creatures) {
-        const Vector2 center = toPx(creature.pos);
-        const float size = 9.0F + 6.0F * std::sqrt(creature.maxHp / 20.0F);
-        const float wobble = time * 5.0F + static_cast<float>(index);
-        drawGlow(center, size * 2.2F, fade({120, 40, 140, 255}, 0.35F));
-        for (int lobe = 0; lobe < 5; ++lobe) {
-            const float angle = static_cast<float>(lobe) * 1.2566F + wobble * 0.3F;
-            const float reach =
-                size * (0.45F + 0.15F * std::sin(wobble + static_cast<float>(lobe)));
-            DrawCircleV({center.x + std::cos(angle) * reach, center.y + std::sin(angle) * reach},
-                        size * 0.6F, {4, 4, 10, 255});
-        }
-        DrawCircleV(center, size * 0.75F, {4, 4, 10, 255});
-        DrawCircleV({center.x - size * 0.28F, center.y - size * 0.15F}, 2.2F, shadowRed);
-        DrawCircleV({center.x + size * 0.28F, center.y - size * 0.15F}, 2.2F, shadowRed);
-        const float ratio = creature.hp / creature.maxHp;
-        DrawRing(center, size * 0.95F, size * 1.05F, 0, 360.0F * ratio, 20,
-                 fade({180, 60, 200, 255}, 0.6F));
-        ++index;
-    }
-}
-
-static void drawBeams(const World& world) {
-    for (const Beam& beam : world.beams) {
-        const float alpha = static_cast<float>(beam.ttl) / 12.0F;
-        const Color color = elementColor(beam.element);
-        DrawLineEx(toPx(beam.from), toPx(beam.to), 7.0F, fade(color, alpha * 0.3F));
-        DrawLineEx(toPx(beam.from), toPx(beam.to), 2.5F, fade(color, alpha));
-        drawGlow(toPx(beam.to), 14.0F, fade(color, alpha * 0.8F));
-    }
-}
-
 static void drawPlayer(const World& world, float time) {
     const Vector2 center = toPx(world.player);
     const float bob = std::sin(time * 4.0F) * 1.5F;
@@ -384,24 +224,33 @@ static void drawDarkness(const std::vector<TileView>& tiles, const LightGrid& gr
     }
 }
 
-static void drawGhost(const World& world, const Ghost& ghost) {
-    const Vector2 center = tilePx2(ghost.placement.tile);
-    const Color tint = ghost.valid ? Color{140, 255, 200, 255} : shadowRed;
-    DrawRectangleLinesEx({center.x - tilePx / 2, center.y - tilePx / 2, tilePx, tilePx}, 2.0F,
-                         fade(tint, 0.8F));
-    if (ghost.placement.kind == Kind::Glyph) {
-        Structure preview;
-        preview.slot = ghost.placement.slot;
-        const std::vector<Orb> outputs =
-            previewRecipe(world.recipes[static_cast<std::size_t>(ghost.placement.slot)]);
-        preview.tint = outputs.empty() ? Element::Raw : outputs.front().element;
-        drawGlyph(world, preview, center);
+static bool inRange(const TileRange& range, Tile tile) {
+    return tile.col >= range.minCol && tile.col <= range.maxCol && tile.row >= range.minRow &&
+           tile.row <= range.maxRow;
+}
+
+static void drawStructures(const World& world, const TileRange& range, float time) {
+    for (const auto& [tile, structure] : world.structures) {
+        if (structure.kind == Kind::Path && inRange(range, tile)) {
+            drawBelt(world, tile, structure, time);
+        }
+    }
+    drawOrbs(world, range);
+    for (const auto& [tile, structure] : world.structures) {
+        if (structure.kind != Kind::Path && inRange(range, tile)) {
+            drawStructure(world, tile, structure, time);
+        }
+    }
+}
+
+static void drawRanges(const World& world, const TileRange& range, float time) {
+    if (world.creatures.empty()) {
         return;
     }
-    drawKindIcon(ghost.placement.kind, center, 11.0F, fade(tint, 0.7F));
-    if (ghost.placement.kind == Kind::Path || ghost.placement.kind == Kind::Portal ||
-        ghost.placement.kind == Kind::Grower) {
-        drawArrow(center, ghost.placement.dir, 8.0F, tint);
+    for (const auto& [tile, structure] : world.structures) {
+        if (structure.kind == Kind::Tower && inRange(range, tile)) {
+            drawTowerRange(world, tile, structure, time);
+        }
     }
 }
 
@@ -416,19 +265,15 @@ void drawScene(const World& world, const TerrainCache& cache, const Camera2D& ca
     BeginMode2D(camera);
     drawTerrain(world, terrain, tiles, grid, time);
     drawRelics(world, tiles, time);
-    for (const auto& [tile, structure] : world.structures) {
-        if (inRange(range, tile)) {
-            drawStructure(world, tile, structure, time);
-        }
-    }
-    drawOrbs(world, range);
+    drawStructures(world, range, time);
     drawDarkness(tiles, grid);
+    drawRanges(world, range, time);
     drawCreatures(world, time);
     drawBeams(world);
     drawParticles(particles);
     drawPlayer(world, time);
     if (ghost) {
-        drawGhost(world, *ghost);
+        drawGhost(world, *ghost, time);
     }
     EndMode2D();
 }
