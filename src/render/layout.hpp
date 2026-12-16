@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <raylib.h>
 
 #include "core/world.hpp"
@@ -14,6 +16,7 @@ struct HotItem {
 };
 
 HotItem hotItem(int index);
+std::optional<int> hotIndex(Kind kind, int slot);
 Rectangle hotbarRect(int index, Vector2 screen);
 Rectangle forgePanel(Vector2 screen);
 Rectangle forgeTab(int slot, Vector2 screen);

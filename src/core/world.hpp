@@ -128,8 +128,8 @@ struct RecipeEdit {
 struct Input {
     Vec move;
     std::vector<Placement> place;
-    std::optional<Tile> remove;
-    std::optional<RecipeEdit> edit;
+    std::vector<Tile> removals;
+    std::vector<RecipeEdit> edits;
 };
 
 inline constexpr int ticksPerSecond = 60;

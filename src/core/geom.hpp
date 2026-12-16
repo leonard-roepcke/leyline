@@ -36,6 +36,10 @@ constexpr Dir rotateCw(Dir dir) {
     return static_cast<Dir>((static_cast<int>(dir) + 1) % 4);
 }
 
+constexpr Dir rotateCcw(Dir dir) {
+    return static_cast<Dir>((static_cast<int>(dir) + 3) % 4);
+}
+
 struct Vec {
     float px = 0;
     float py = 0;

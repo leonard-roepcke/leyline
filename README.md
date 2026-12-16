@@ -11,11 +11,14 @@ There is no text in the game. Everything is learned by experimenting.
 | Input | Action |
 | --- | --- |
 | `WASD` / arrows | Walk |
-| `1`–`9` / click hotbar | Select path, well, tower, beacon, grower, portal, glyph A–C |
-| Left mouse (hold) | Build; dragging paths sets their direction |
-| Right mouse (hold) | Remove |
-| `R` | Rotate |
-| `Tab` / `F` | Open the rune forge |
+| `1`–`9` / click hotbar | Take path, well, tower, beacon, grower, portal, glyph A–C into your hand (again: empty hand) |
+| Left mouse | Place what is in your hand |
+| Left mouse (drag) | Draw a line of paths that follow the drag, corners included |
+| Right mouse (hold / drag) | Remove |
+| `Q` | Pipette: pick the structure under the cursor, with its direction and glyph |
+| `X` / `Esc` | Empty your hand (`Esc` closes the forge first) |
+| `R` / `Shift+R` | Rotate clockwise / counter-clockwise |
+| `E` / `Tab` | Open or close the rune forge |
 | Mouse wheel | Zoom |
 | `F5` / `F9` | Save / load (autosaves every minute and on exit) |
 

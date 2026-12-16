@@ -12,7 +12,8 @@
 namespace ley {
 
 struct Drag {
-    std::optional<Tile> last;
+    std::optional<Tile> lastBuild;
+    std::optional<Tile> lastRemove;
 };
 
 struct Controls {

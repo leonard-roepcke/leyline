@@ -4,6 +4,7 @@
 #include <ctime>
 #include <string>
 
+#include "app/actions.hpp"
 #include "app/app.hpp"
 #include "audio/sound.hpp"
 #include "render/bloom.hpp"
@@ -113,6 +114,7 @@ struct Game {
     World world;
     Ui ui;
     Drag drag;
+    Input pending;
     Particles particles;
     TerrainCache terrain;
     double accumulator = 0;
@@ -125,12 +127,13 @@ static Game advance(Game game, Vector2 screen, double dt) {
     Controls controls = gatherInput(game.world, game.ui, game.drag, camera, screen);
     game.ui = controls.ui;
     game.drag = controls.drag;
+    game.pending = mergeInput(std::move(game.pending), std::move(controls.input));
     game.accumulator = std::min(game.accumulator + dt, 0.1);
     const double tickLength = 1.0 / ticksPerSecond;
     while (game.accumulator >= tickLength) {
-        game.world = step(std::move(game.world), controls.input);
+        game.world = step(std::move(game.world), game.pending);
         game.particles = spawnParticles(std::move(game.particles), game.world.events);
-        controls.input = Input{controls.input.move, {}, {}, {}};
+        game.pending = withoutActions(std::move(game.pending));
         game.accumulator -= tickLength;
     }
     game.particles = updateParticles(std::move(game.particles), static_cast<float>(dt));
@@ -145,6 +148,7 @@ static Game handleSaving(Game game, double dt) {
     }
     if (IsKeyPressed(KEY_F9)) {
         game.world = loadWorld(savePath()).value_or(std::move(game.world));
+        game.pending = withoutActions(std::move(game.pending));
     }
     return game;
 }

@@ -12,6 +12,16 @@ HotItem hotItem(int index) {
     return items[index];
 }
 
+std::optional<int> hotIndex(Kind kind, int slot) {
+    for (int i = 0; i < hotbarSlots; ++i) {
+        const HotItem item = hotItem(i);
+        if (item.kind == kind && (kind != Kind::Glyph || item.slot == slot)) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
 Rectangle hotbarRect(int index, Vector2 screen) {
     const float width = hotbarSlots * slotSize + (hotbarSlots - 1) * slotGap;
     const float left = (screen.x - width) / 2.0F;

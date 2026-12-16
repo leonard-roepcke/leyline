@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include <raylib.h>
 
 #include "core/world.hpp"
@@ -8,7 +10,7 @@
 namespace ley {
 
 struct Ui {
-    int slot = 0;
+    std::optional<int> slot = 0;
     Dir dir = Dir::East;
     bool forge = false;
     int forgeSlot = 0;

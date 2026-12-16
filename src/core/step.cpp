@@ -64,14 +64,14 @@ static World editRecipe(World world, const RecipeEdit& edit) {
 
 World applyInput(World world, const Input& input) {
     world.player = movePlayer(world, input.move);
-    if (input.remove) {
-        world = removeStructure(std::move(world), *input.remove, EventKind::Removed);
+    for (const Tile tile : input.removals) {
+        world = removeStructure(std::move(world), tile, EventKind::Removed);
     }
     for (const Placement& placement : input.place) {
         world = placeStructure(std::move(world), placement);
     }
-    if (input.edit) {
-        world = editRecipe(std::move(world), *input.edit);
+    for (const RecipeEdit& edit : input.edits) {
+        world = editRecipe(std::move(world), edit);
     }
     return world;
 }
