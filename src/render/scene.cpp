@@ -7,8 +7,10 @@
 #include "core/random.hpp"
 #include "render/actors.hpp"
 #include "render/ghost.hpp"
+#include "render/heart.hpp"
 #include "render/palette.hpp"
 #include "render/structures.hpp"
+#include "render/terrain_view.hpp"
 
 namespace ley {
 
@@ -33,12 +35,6 @@ TileRange visibleTiles(const Camera2D& camera, Vector2 screen) {
             static_cast<int>(std::floor(topLeft.y / tilePx)) - 1,
             static_cast<int>(std::floor(bottomRight.y / tilePx)) + 1};
 }
-
-struct TileView {
-    Tile tile;
-    Terrain terrain;
-    float light;
-};
 
 struct LightGrid {
     TileRange range;
@@ -75,21 +71,6 @@ static void shadeTile(const LightGrid& grid, Tile tile, Color dark, Color lit, f
                             shade(tile.col + 1, tile.row + 1), shade(tile.col + 1, tile.row));
 }
 
-struct TerrainGrid {
-    TileRange range;
-    int width = 0;
-    std::vector<Terrain> cells;
-
-    [[nodiscard]] Terrain at(Tile tile) const {
-        if (tile.col < range.minCol || tile.col > range.maxCol || tile.row < range.minRow ||
-            tile.row > range.maxRow) {
-            return Terrain::Void;
-        }
-        const int offset = (tile.row - range.minRow) * width + (tile.col - range.minCol);
-        return cells[static_cast<std::size_t>(offset)];
-    }
-};
-
 static TerrainGrid buildTerrainGrid(const World& world, const TerrainCache& cache,
                                     const TileRange& visible) {
     const TileRange range{visible.minCol - 1, visible.maxCol + 1, visible.minRow - 1,
@@ -97,7 +78,10 @@ static TerrainGrid buildTerrainGrid(const World& world, const TerrainCache& cach
     TerrainGrid grid{range, range.maxCol - range.minCol + 1, {}};
     for (int row = range.minRow; row <= range.maxRow; ++row) {
         for (int col = range.minCol; col <= range.maxCol; ++col) {
-            grid.cells.push_back(cachedTerrain(cache, world, {col, row}));
+            const Terrain terrain = cachedTerrain(cache, world, {col, row});
+            grid.cells.push_back(terrain);
+            grid.ley.push_back(terrain == Terrain::Leyline ? cachedLeyline(cache, world, {col, row})
+                                                           : LeyCell{});
         }
     }
     return grid;
@@ -144,28 +128,6 @@ static void drawEdges(const TerrainGrid& terrain, const TileView& view, Rectangl
     }
 }
 
-static void drawLeyline(const TerrainGrid& terrain, const TileView& view, float time) {
-    const Vector2 center = tilePx2(view.tile);
-    const float pulse =
-        0.45F + 0.25F * std::sin(time * 2.0F + static_cast<float>(view.tile.col) * 0.3F);
-    const Color cyan = fade(elementColor(Element::Raw), pulse);
-    for (const Dir dir : {Dir::East, Dir::South}) {
-        const Tile next = neighbor(view.tile, dir);
-        if (terrain.at(next) == Terrain::Leyline) {
-            DrawLineEx(center, tilePx2(next), 3.0F, cyan);
-        }
-    }
-    const auto isLey = [&terrain](Tile tile) { return terrain.at(tile) == Terrain::Leyline; };
-    const Tile east = neighbor(view.tile, Dir::East);
-    for (const Dir side : {Dir::South, Dir::North}) {
-        const Tile diagonal = neighbor(east, side);
-        if (isLey(diagonal) && !isLey(east) && !isLey(neighbor(view.tile, side))) {
-            DrawLineEx(center, tilePx2(diagonal), 3.0F, cyan);
-        }
-    }
-    DrawCircleV(center, 3.0F, cyan);
-}
-
 static void drawTerrain(const World& world, const TerrainGrid& terrain,
                         const std::vector<TileView>& tiles, const LightGrid& grid, float time) {
     for (const TileView& view : tiles) {
@@ -178,11 +140,7 @@ static void drawTerrain(const World& world, const TerrainGrid& terrain,
         shadeTile(grid, view.tile, groundDark, groundLit, 1.0F);
         drawEdges(terrain, view, rect);
     }
-    for (const TileView& view : tiles) {
-        if (view.terrain == Terrain::Leyline) {
-            drawLeyline(terrain, view, time);
-        }
-    }
+    drawLeylines(terrain, tiles, time);
 }
 
 static void drawRelics(const World& world, const std::vector<TileView>& tiles, float time) {
@@ -227,9 +185,13 @@ static void drawStructures(const World& world, const TileRange& range, float tim
     }
     drawOrbs(world, range);
     for (const auto& [tile, structure] : world.structures) {
-        if (structure.kind != Kind::Path && inRange(range, tile)) {
+        if (structure.kind != Kind::Path && structure.kind != Kind::Heart && inRange(range, tile)) {
             drawStructure(world, tile, structure, time);
         }
+    }
+    const std::optional<Tile> heart = heartTile(world);
+    if (heart && inRange(range, *heart)) {
+        drawStructure(world, *heart, world.structures.at(*heart), time);
     }
 }
 
@@ -246,7 +208,7 @@ static void drawRanges(const World& world, const TileRange& range, float time) {
 
 void drawScene(const World& world, const TerrainCache& cache, const Camera2D& camera,
                Vector2 screen, float time, const std::optional<Ghost>& ghost,
-               const Particles& particles) {
+               const Particles& particles, const Flourishes& fx) {
     ClearBackground(voidColor);
     const TileRange range = visibleTiles(camera, screen);
     const TerrainGrid terrain = buildTerrainGrid(world, cache, range);
@@ -254,13 +216,19 @@ void drawScene(const World& world, const TerrainCache& cache, const Camera2D& ca
     const LightGrid grid = buildLightGrid(world, range);
     BeginMode2D(camera);
     drawTerrain(world, terrain, tiles, grid, time);
+    drawHeartAura(world, time);
     drawRelics(world, tiles, time);
     drawStructures(world, range, time);
+    if (!heartTile(world)) {
+        drawHeartGhost(world, time);
+    }
+    drawVitality(world, range, time);
     drawDarkness(tiles, grid);
     drawRanges(world, range, time);
     drawCreatures(world, time);
     drawBeams(world);
     drawParticles(particles);
+    drawFlourishes(fx);
     drawMage(world, time);
     if (ghost) {
         drawGhost(world, *ghost, time);

@@ -9,6 +9,7 @@
 #include "app/app.hpp"
 #include "app/flow.hpp"
 #include "render/bloom.hpp"
+#include "render/fx.hpp"
 #include "render/particles.hpp"
 #include "render/terrain_cache.hpp"
 #include "render/title.hpp"
@@ -42,6 +43,8 @@ struct Game {
     Drag drag;
     Input pending;
     Particles particles;
+    Flourishes fx;
+    Counter essence;
     TerrainCache terrain;
     double accumulator = 0;
     double sinceSave = 0;

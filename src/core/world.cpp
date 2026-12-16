@@ -71,7 +71,7 @@ static Element veinElement(std::uint64_t seed, Tile tile) {
     return best;
 }
 
-static Element seededLeylineElement(std::uint64_t seed, Tile tile) {
+Element seededLeylineElement(std::uint64_t seed, Tile tile) {
     return ancientLeyline(tile) ? ancientElement(seed, tile) : veinElement(seed, tile);
 }
 

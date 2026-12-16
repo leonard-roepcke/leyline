@@ -12,6 +12,41 @@ There is no text in the game. Everything is learned by experimenting.
 
 Three shadow buttons start a new world: one shadow is easy, two are normal, three are hard. Starting a new world overwrites the save. The portal with the play triangle continues the saved world; its badge shows the save's difficulty. The cross in the corner quits.
 
+## The Heart
+
+The big golden crystal heart is the core of your base. It beats slowly, and one ring orbits it for every level it has reached. Feed it orbs along paths: it swallows them one at a time in a spiral, flashes in the orb's colour, and gold sparks fly from it to the essence counter.
+
+Above the heart floats what it wants right now: the element's rune (compound elements show the runes of both parts) inside a ring that fills with every matching orb delivered. Matching orbs glow brighter on their way in and are worth double. When the ring is full the heart levels up in a golden nova, heals completely, pays a bonus and asks for something new. The same badge sits next to the essence counter at the top of the screen.
+
+Shadows can crack the heart. If it breaks, a ghostly outline stays behind and a golden ring around it fills; when the ring closes (twenty seconds) the heart re-forms nearby, half healed, and its current request starts over.
+
+## Essence
+
+Essence is the only currency, shown as gold digits next to a gold crystal at the top of the screen. The counter jumps when you earn and drains when you spend. You earn it by feeding the heart, by levelling it up and from every shadow a tower destroys (a small gold burst flies from the shadow to the counter). Removing a structure refunds half its cost.
+
+| Structure | Cost | Unlocked at heart level |
+| --- | --- | --- |
+| Path | 1 | 1 |
+| Wall | 3 | 1 |
+| Well | 20 | 1 |
+| Glyph | 25 | 1 |
+| Tower | 35 | 1 |
+| Beacon | 45 | 1 |
+| Grower | 60 | 2 |
+| Portal | 120 | 3 |
+
+Each hotbar slot shows its cost as gold digits. A slot you cannot afford dims and shows a small red lock; a slot that needs a stronger heart shows a heart with one dot per required level. The placement ghost turns red when the spot is invalid and shows a crossed-out crystal when you lack essence.
+
+## Elemental leylines
+
+Every leyline carries one element and glows in its colour: fire lines flicker and throw embers upward, water lines ripple, earth lines are thick and pulse slowly and heavily, air lines are thin with fast streaks. Wells produce orbs of their leyline's element. Where two elements touch, a leyline node shows a slowly turning sigil in both colours: a well built on a node alternates between both elements and works faster. The minimap shows leylines in their element colours and the heart as a gold dot.
+
+Towers standing on a leyline slowly make their own ammunition of that element; the arc under the tower fills in the leyline's colour until the next shot is ready.
+
+## Regeneration and walls
+
+The heart and beacons shelter everything close to them. Damaged structures in that light heal over time and give off small rising green-gold motes while they do. Walls are cheap, sturdy blocks that shadows must bite through before they can reach what is behind them.
+
 ## Health and respawn
 
 The heart gem next to the hotbar and the arc around the mage show health; the screen edge pulses red when you are hurt. Shadows hunt a mage who comes close. When the mage dies, the world keeps running in grey while the soul rises; after two seconds the golden ring around the flame is full, and clicking it (or `Enter`) relights the mage at the nearest beacon in a burst of light.

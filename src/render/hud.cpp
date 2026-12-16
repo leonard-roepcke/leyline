@@ -2,7 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
+#include "render/economy_hud.hpp"
+#include "render/heart.hpp"
 #include "render/layout.hpp"
 #include "render/palette.hpp"
 #include "render/structures.hpp"
@@ -66,6 +69,9 @@ static void drawHotbar(const World& world, const Ui& ui, Vector2 screen, float t
         DrawRectangleRoundedLinesEx(rect, 0.25F, 6, selected ? 2.5F : 1.5F,
                                     selected ? Color{180, 220, 255, 255} : panelLine);
         drawSlotIcon(world, ui, i, rect, time);
+        if (slotUnlocked(world, i)) {
+            drawSlotEconomy(world, hotItem(i).kind, rect);
+        }
         if (selected && slotUnlocked(world, i) && hotItem(i).kind == Kind::Glyph) {
             drawArrow({rect.x + rect.width - 10, rect.y + 10}, ui.dir, 5.0F, WHITE);
         }
@@ -109,6 +115,14 @@ static void drawPulseRing(const World& world, Vector2 screen, float time) {
     }
 }
 
+static Color minimapLeyline(const LeyCell& cell) {
+    const Color color = elementColor(cell.element);
+    if (cell.partner != Element::Raw) {
+        return mix(mix(color, elementColor(cell.partner), 0.5F), WHITE, 0.4F);
+    }
+    return mix(color, BLACK, 0.35F);
+}
+
 static Color minimapColor(const World& world, const TerrainCache& cache,
                           const std::vector<LightSource>& sources, Tile tile) {
     if (world.structures.contains(tile)) {
@@ -118,7 +132,7 @@ static Color minimapColor(const World& world, const TerrainCache& cache,
     case Terrain::Void:
         return {6, 6, 14, 255};
     case Terrain::Leyline:
-        return {40, 140, 170, 255};
+        return minimapLeyline(cachedLeyline(cache, world, tile));
     default:
         return mix({22, 20, 42, 255}, {70, 62, 130, 255}, lightFrom(sources, tileCenter(tile)));
     }
@@ -144,12 +158,22 @@ static void drawMinimap(const World& world, const TerrainCache& cache, Vector2 s
     }
     const Vector2 middle{frame.x + 8 + (radius + 0.5F) * cell,
                          frame.y + 8 + (radius + 0.5F) * cell};
-    for (const Creature& creature : world.creatures) {
-        const float offsetX = (creature.pos.px - world.player.px) * cell / stride;
-        const float offsetY = (creature.pos.py - world.player.py) * cell / stride;
-        if (std::abs(offsetX) < radius * cell && std::abs(offsetY) < radius * cell) {
-            DrawCircleV({middle.x + offsetX, middle.y + offsetY}, 2.0F, shadowRed);
+    const auto marker = [&](Vec pos) -> std::optional<Vector2> {
+        const float offsetX = (pos.px - world.player.px) * cell / stride;
+        const float offsetY = (pos.py - world.player.py) * cell / stride;
+        if (std::abs(offsetX) >= radius * cell || std::abs(offsetY) >= radius * cell) {
+            return std::nullopt;
         }
+        return Vector2{middle.x + offsetX, middle.y + offsetY};
+    };
+    for (const Creature& creature : world.creatures) {
+        if (const std::optional<Vector2> spot = marker(creature.pos)) {
+            DrawCircleV(*spot, 2.0F, shadowRed);
+        }
+    }
+    if (const std::optional<Vector2> spot = marker(tileCenter(world.heartHome))) {
+        drawGlow(*spot, 9.0F, fade(heartGold, 0.6F));
+        DrawCircleV(*spot, 3.0F, heartGold);
     }
     DrawCircleV(middle, 3.0F, WHITE);
 }

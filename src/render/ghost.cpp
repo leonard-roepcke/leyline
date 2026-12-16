@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "render/heart.hpp"
 #include "render/palette.hpp"
 #include "render/shapes.hpp"
 #include "render/structures.hpp"
@@ -73,6 +74,14 @@ static void drawCross(Vector2 center) {
                invalidColor);
 }
 
+static void drawPoverty(Vector2 spot, float time) {
+    const float pulse = 0.6F + 0.4F * std::sin(time * 6.0F);
+    DrawCircleV(spot, 9.0F, Color{12, 11, 24, 230});
+    drawEssenceCrystal(spot, 6.5F, fade(heartGold, 0.5F));
+    DrawLineEx({spot.x - 7.0F, spot.y + 7.0F}, {spot.x + 7.0F, spot.y - 7.0F}, 2.2F,
+               fade(invalidColor, pulse));
+}
+
 void drawGhost(const World& world, const Ghost& ghost, float time) {
     const Placement& placement = ghost.placement;
     const Vector2 center = toPx(tileCenter(placement.tile));
@@ -92,6 +101,9 @@ void drawGhost(const World& world, const Ghost& ghost, float time) {
     }
     if (!ghost.valid) {
         drawCross(center);
+    }
+    if (!ghost.affordable) {
+        drawPoverty({center.x + tilePx * 0.55F, center.y - tilePx * 0.55F}, time);
     }
 }
 

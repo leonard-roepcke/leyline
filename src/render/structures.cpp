@@ -1,5 +1,6 @@
 #include "render/structures.hpp"
 
+#include "render/heart.hpp"
 #include "render/palette.hpp"
 #include "render/scene.hpp"
 
@@ -23,7 +24,7 @@ void drawStructure(const World& world, Tile tile, const Structure& structure, fl
         drawBelt(world, tile, structure, time);
         break;
     case Kind::Well:
-        drawWell(structure, center, time);
+        drawWell(world, tile, structure, time);
         break;
     case Kind::Glyph:
         drawGlyph(world, structure, center, time);
@@ -42,6 +43,9 @@ void drawStructure(const World& world, Tile tile, const Structure& structure, fl
         break;
     case Kind::Wall:
         drawWall(world, tile, structure, time);
+        return;
+    case Kind::Heart:
+        drawHeart(world, tile, structure, time);
         return;
     }
     drawHealth(structure, center);

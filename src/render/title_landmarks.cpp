@@ -116,7 +116,9 @@ static void drawLandmarks(const IslandShape& shape, float time) {
     drawGlow(well, 120.0F, fade(titleCyan, 0.14F));
     Structure spring;
     spring.timer = static_cast<int>(cycle(time * 0.4F) * wellPeriod);
-    drawScaledAt(well, 2.1F, [&spring, time] { drawWell(spring, {0, 0}, time); });
+    const WellTone springTone{titleCyan, titleCyan, static_cast<float>(wellPeriod)};
+    drawScaledAt(well, 2.1F,
+                 [&spring, time, &springTone] { drawWellAt(spring, {0, 0}, time, springTone); });
     const Vector2 glyph = onSurface(shape, 0.02F, -0.66F);
     const Recipe recipe{Rune::Fire, Rune::Amplify, Rune::Split};
     drawScaledAt(glyph, 1.9F, [&recipe, time] {

@@ -3,6 +3,7 @@
 
 #include "app/actions.hpp"
 #include "app/game.hpp"
+#include "render/economy_hud.hpp"
 #include "render/hud.hpp"
 #include "render/menu.hpp"
 #include "render/overlay.hpp"
@@ -20,6 +21,7 @@ Game startGame(World world) {
     Game game;
     game.world = std::move(world);
     game.terrain = warmAround(TerrainCache{}, game.world);
+    game.essence = startCounter(game.world.essence);
     return game;
 }
 
@@ -85,6 +87,7 @@ static Game runTicks(Game game, double dt) {
     for (int i = 0; i < plan.steps; ++i) {
         game.world = step(std::move(game.world), game.pending);
         game.particles = spawnParticles(std::move(game.particles), game.world.events);
+        game.fx = spawnFlourishes(std::move(game.fx), game.world.events);
         game.nova = respawned(game.world) ? 0.0F : game.nova;
         game.pending = withoutActions(std::move(game.pending));
     }
@@ -99,6 +102,8 @@ Game advanceGame(Game game, Vector2 screen, double dt) {
     game = runTicks(std::move(game), dt);
     game.hurt = hurtFlash(game.hurt, previousHp, game.world.playerHp, static_cast<float>(dt));
     game.particles = updateParticles(std::move(game.particles), static_cast<float>(dt));
+    game.fx = ageFlourishes(std::move(game.fx), static_cast<float>(dt));
+    game.essence = followCounter(game.essence, game.world.essence, static_cast<float>(dt));
     game.terrain = warmAround(std::move(game.terrain), game.world);
     return game;
 }
@@ -127,7 +132,7 @@ void renderGame(const Game& game, const Bloom& bloom, Vector2 screen, float time
                 const std::optional<Ghost>& ghost) {
     BeginTextureMode(bloom.scene);
     drawScene(game.world, game.terrain, cameraFor(game.world, game.ui, screen), screen, time, ghost,
-              game.particles);
+              game.particles, game.fx);
     EndTextureMode();
     prepareBloom(bloom);
 }
@@ -144,6 +149,8 @@ void composeGame(const Game& game, const Bloom& bloom, Vector2 screen, float tim
         return;
     }
     drawHud(game.world, game.terrain, game.ui, screen, time);
+    drawEssenceSparks(game.fx, cameraFor(game.world, game.ui, screen), screen);
+    drawEssencePanel(game.world, game.essence, screen, time);
     drawHealthGem(game.world, screen, time);
     const MenuButton clock = clockButton(screen.x, screen.y);
     drawClock(clock, game.clock.paused, game.clock.speed, time, buttonHit(clock, mouse.x, mouse.y));

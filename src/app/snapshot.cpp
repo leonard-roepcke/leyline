@@ -13,7 +13,8 @@ static std::optional<Ghost> snapshotGhost(const World& world, const Ui& ui) {
     const HotItem item = hotItem(*ui.slot);
     const Tile origin = tileAt(world.player);
     const Placement placement{{origin.col - 4, origin.row - 1}, item.kind, ui.dir, item.slot};
-    return Ghost{placement, canPlace(world, placement)};
+    return Ghost{placement, canPlace(world, placement),
+                 world.essence >= placementCost(world, placement)};
 }
 
 static Game snapshotGame(const Options& options) {
@@ -24,6 +25,8 @@ static Game snapshotGame(const Options& options) {
         game.world = step(std::move(game.world), Input{});
         game.particles = updateParticles(
             spawnParticles(std::move(game.particles), game.world.events), 1.0F / 60);
+        game.fx = ageFlourishes(spawnFlourishes(std::move(game.fx), game.world.events), 1.0F / 60);
+        game.essence = followCounter(game.essence, game.world.essence, 1.0F / 60);
     }
     game.world.playerHp = options.dead ? 0.0F : options.hp.value_or(game.world.playerHp);
     game.world.deadTicks = options.dead ? options.deadTicks : game.world.deadTicks;

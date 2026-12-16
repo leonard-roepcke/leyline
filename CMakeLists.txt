@@ -48,7 +48,7 @@ if(LEYLINE_TESTS)
   FetchContent_MakeAvailable(doctest)
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(leyline_tests ${TEST_SOURCES} src/app/actions.cpp src/app/flow.cpp
-    src/render/menu.cpp)
+    src/render/menu.cpp src/render/fx.cpp src/render/terrain_cache.cpp)
   target_link_libraries(leyline_tests PRIVATE leyline_core doctest::doctest)
   target_compile_definitions(leyline_tests PRIVATE LEYLINE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
   enable_testing()

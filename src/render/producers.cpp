@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "render/palette.hpp"
+#include "render/scene.hpp"
 #include "render/shapes.hpp"
 #include "render/structures.hpp"
 
@@ -9,8 +10,7 @@ namespace ley {
 
 static constexpr Color basinColor{12, 30, 44, 255};
 
-static void drawRipples(Vector2 center, float production, float time) {
-    const Color cyan = elementColor(Element::Raw);
+static void drawRipples(Vector2 center, float production, float time, Color cyan) {
     for (int i = 0; i < 3; ++i) {
         const float shifted = production + static_cast<float>(i) / 3.0F + time * 0.15F;
         const float phase = shifted - std::floor(shifted);
@@ -20,8 +20,7 @@ static void drawRipples(Vector2 center, float production, float time) {
     }
 }
 
-static void drawDroplets(Vector2 center, float time) {
-    const Color cyan = elementColor(Element::Raw);
+static void drawDroplets(Vector2 center, float time, Color cyan) {
     for (int i = 0; i < 5; ++i) {
         const float offset = static_cast<float>(i) / 5.0F;
         const float shifted = time * 0.7F + offset;
@@ -34,19 +33,26 @@ static void drawDroplets(Vector2 center, float time) {
     }
 }
 
-void drawWell(const Structure& well, Vector2 center, float time) {
-    const Color cyan = elementColor(Element::Raw);
-    const float production =
-        1.0F - std::clamp(static_cast<float>(well.timer) / wellPeriod, 0.0F, 1.0F);
+void drawWell(const World& world, Tile tile, const Structure& well, float time) {
+    const Element own = leylineElement(world, tile).value_or(Element::Raw);
+    const Element next = wellElement(world, tile, static_cast<int>(well.energy));
+    const WellTone tone{elementColor(own), elementColor(next),
+                        static_cast<float>(wellPeriodAt(world, tile))};
+    drawWellAt(well, toPx(tileCenter(tile)), time, tone);
+}
+
+void drawWellAt(const Structure& well, Vector2 center, float time, const WellTone& tone) {
+    const float period = tone.period;
+    const float production = 1.0F - std::clamp(static_cast<float>(well.timer) / period, 0.0F, 1.0F);
     const float swell = 0.5F + 0.5F * std::sin(production * tau);
-    drawGlow(center, 26.0F + swell * 6.0F, fade(cyan, 0.3F));
-    DrawCircleV(center, 14.0F, basinColor);
-    DrawRing(center, 13.0F, 15.0F, 0, 360, 32, fade(cyan, 0.7F));
-    drawRipples(center, production, time);
+    drawGlow(center, 26.0F + swell * 6.0F, fade(tone.next, 0.3F));
+    DrawCircleV(center, 14.0F, mix(basinColor, tone.own, 0.12F));
+    DrawRing(center, 13.0F, 15.0F, 0, 360, 32, fade(tone.own, 0.8F));
+    drawRipples(center, production, time, tone.next);
     const float core = 3.5F + production * 2.5F;
-    DrawCircleV(center, core + 1.5F, fade(cyan, 0.8F));
+    DrawCircleV(center, core + 1.5F, fade(tone.next, 0.85F));
     DrawCircleV(center, core * 0.7F, WHITE);
-    drawDroplets(center, time);
+    drawDroplets(center, time, tone.own);
 }
 
 void drawRuneCircle(const Recipe& recipe, Vector2 center, float radius, float spin, Color tint) {

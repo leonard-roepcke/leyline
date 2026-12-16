@@ -100,6 +100,9 @@ void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir 
     case Kind::Wall:
         drawWallIcon(center, size, color);
         break;
+    case Kind::Heart:
+        drawStar(center, 4, size * 0.8F, size * 0.3F, 0.0F, color);
+        break;
     }
 }
 

@@ -227,7 +227,8 @@ std::optional<Ghost> ghostAt(const World& world, const Ui& ui, const Camera2D& c
     }
     const HotItem item = hotItem(*ui.slot);
     const Placement placement{mouseTile(camera), item.kind, ui.dir, item.slot};
-    return Ghost{placement, canPlace(world, placement)};
+    return Ghost{placement, canPlace(world, placement),
+                 world.essence >= placementCost(world, placement)};
 }
 
 } // namespace ley

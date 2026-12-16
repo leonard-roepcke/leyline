@@ -222,6 +222,7 @@ float lightAt(const World& world, Vec pos);
 float beaconRadius(float energy);
 int ticksToPulse(const World& world);
 
+Element seededLeylineElement(std::uint64_t seed, Tile tile);
 std::optional<Element> leylineElement(const World& world, Tile tile);
 bool leylineNode(const World& world, Tile tile);
 std::optional<Element> nodePartner(const World& world, Tile tile);

@@ -23,6 +23,10 @@ void drawOrbs(const World& world, const TileRange& range) {
         const Vector2 center = polar(toPx(tileCenter(moving.tile)), dirAngle(dir), shift);
         const Color color = elementColor(moving.orb.element);
         DrawLineEx(polar(center, dirAngle(dir), -9.0F), center, 3.0F, fade(color, 0.35F));
+        if (moving.orb.element == world.demand.element) {
+            drawGlow(center, 15.0F, fade(mix(color, WHITE, 0.3F), 0.6F));
+            DrawRing(center, 7.0F, 8.2F, 0, 360, 20, fade(mix(color, WHITE, 0.5F), 0.8F));
+        }
         drawOrb(moving.orb, center, 1.0F);
     }
 }

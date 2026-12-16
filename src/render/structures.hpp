@@ -8,7 +8,14 @@ namespace ley {
 
 Dir beltEntry(const World& world, Tile tile, const Structure& path);
 void drawBelt(const World& world, Tile tile, const Structure& path, float time);
-void drawWell(const Structure& well, Vector2 center, float time);
+struct WellTone {
+    Color own;
+    Color next;
+    float period;
+};
+
+void drawWell(const World& world, Tile tile, const Structure& well, float time);
+void drawWellAt(const Structure& well, Vector2 center, float time, const WellTone& tone);
 void drawRuneCircle(const Recipe& recipe, Vector2 center, float radius, float spin, Color tint);
 void drawGlyph(const World& world, const Structure& glyph, Vector2 center, float time);
 void drawTower(const World& world, Tile tile, const Structure& tower, float time);
