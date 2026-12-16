@@ -109,7 +109,7 @@ TEST_CASE("darkness pulses spawn a wave") {
     world.tick = firstPulse - 1;
     world = run(std::move(world), 2);
     CHECK(world.wave == 1);
-    CHECK(world.creatures.size() == 5);
+    CHECK(world.creatures.size() == 4);
 }
 
 TEST_CASE("relics teach new runes") {
@@ -172,4 +172,49 @@ TEST_CASE("ring search visits every tile of a ring exactly once") {
         searchRings({0, 0}, 5, [](Tile tile) { return tile.col == 3 && tile.row == -2; });
     REQUIRE(found.has_value());
     CHECK(*found == Tile{3, -2});
+}
+
+static World walkTo(World world, Vec target) {
+    for (int i = 0; i < 2000 && distance(world.player, target) > 0.2F; ++i) {
+        const Vec move{target.px - world.player.px, target.py - world.player.py};
+        world = step(std::move(world), Input{move, {}, {}, {}});
+    }
+    return world;
+}
+
+static World starterDefense(World world) {
+    const std::optional<Tile> well = searchRings(tileAt(world.player), 20, [&world](Tile tile) {
+        return terrainAt(world, tile) == Terrain::Leyline &&
+               walkable(world, neighbor(tile, Dir::East)) &&
+               walkable(world, neighbor(neighbor(tile, Dir::East), Dir::East)) &&
+               walkable(world, neighbor(neighbor(neighbor(tile, Dir::East), Dir::East), Dir::East));
+    });
+    REQUIRE(well.has_value());
+    world = walkTo(std::move(world), tileCenter(neighbor(*well, Dir::East)));
+    std::vector<Placement> build{{*well, Kind::Well, Dir::East, 0},
+                                 {neighbor(*well, Dir::East), Kind::Path, Dir::East, 0},
+                                 {{well->col + 2, well->row}, Kind::Glyph, Dir::East, 0},
+                                 {{well->col + 3, well->row}, Kind::Tower, Dir::East, 0}};
+    world = step(std::move(world), Input{{}, build, {}, {}});
+    return world;
+}
+
+TEST_CASE("a fresh start can hold off the first two waves with one fire tower") {
+    for (const std::uint64_t seed : {3U, 7U, 11U}) {
+        World world = starterDefense(newWorld(seed));
+        CHECK(world.structures.size() == 4);
+        world.tick = firstPulse - 600;
+        world = run(std::move(world), pulsePeriod + 1800);
+        CHECK(world.wave == 2);
+        CHECK(world.structures.size() >= 3);
+        CHECK(world.creatures.size() < 6);
+    }
+}
+
+TEST_CASE("glyphs feed an adjacent tower without a path") {
+    World world = wellLine(1);
+    world = place(std::move(world), {2, 0}, Kind::Glyph);
+    world = place(std::move(world), {3, 0}, Kind::Tower);
+    world = run(std::move(world), 200);
+    CHECK(!structureAt(world, {3, 0})->inputs.empty());
 }

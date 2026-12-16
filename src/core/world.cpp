@@ -104,15 +104,31 @@ static float falloff(float radius, float dist) {
     return std::clamp((radius - dist) / 2.0F, 0.0F, 1.0F);
 }
 
-float lightAt(const World& world, Vec pos) {
-    float light = falloff(4.5F, distance(pos, world.player));
+std::vector<LightSource> lightSources(const World& world) {
+    std::vector<LightSource> sources{{world.player, 4.5F}};
     for (const auto& [tile, structure] : world.structures) {
         const float radius = sourceRadius(structure);
         if (radius > 0.0F) {
-            light = std::max(light, falloff(radius, distance(pos, tileCenter(tile))));
+            sources.push_back({tileCenter(tile), radius});
         }
     }
+    return sources;
+}
+
+float lightFrom(const std::vector<LightSource>& sources, Vec pos) {
+    float light = 0.0F;
+    for (const LightSource& source : sources) {
+        const float reach = source.radius + 0.5F;
+        if (std::abs(pos.px - source.pos.px) > reach || std::abs(pos.py - source.pos.py) > reach) {
+            continue;
+        }
+        light = std::max(light, falloff(source.radius, distance(pos, source.pos)));
+    }
     return light;
+}
+
+float lightAt(const World& world, Vec pos) {
+    return lightFrom(lightSources(world), pos);
 }
 
 bool canPlace(const World& world, const Placement& placement) {

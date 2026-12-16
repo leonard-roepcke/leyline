@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
@@ -18,6 +19,7 @@ struct Options {
     std::uint64_t seed = 0;
     bool forge = false;
     bool demo = false;
+    int frames = 1;
 };
 
 static Options parseOptions(int argc, char** argv) {
@@ -31,6 +33,8 @@ static Options parseOptions(int argc, char** argv) {
             options.ticks = static_cast<int>(std::strtol(argv[++i], nullptr, 10));
         } else if (arg == "--seed" && hasValue) {
             options.seed = std::strtoull(argv[++i], nullptr, 10);
+        } else if (arg == "--frames" && hasValue) {
+            options.frames = std::max(1, static_cast<int>(std::strtol(argv[++i], nullptr, 10)));
         } else if (arg == "--forge") {
             options.forge = true;
         } else if (arg == "--demo") {
@@ -40,18 +44,26 @@ static Options parseOptions(int argc, char** argv) {
     return options;
 }
 
-static void renderScene(const World& world, const Ui& ui, const Bloom& bloom, Vector2 screen,
-                        float time, const std::optional<Ghost>& ghost, const Particles& particles) {
-    BeginTextureMode(bloom.scene);
-    drawScene(world, cameraFor(world, ui, screen), screen, time, ghost, particles);
-    EndTextureMode();
+static TerrainCache warmAround(TerrainCache cache, const World& world) {
+    const Tile center = tileAt(world.player);
+    return warmTerrain(std::move(cache), world, {center.col - 64, center.row - 48},
+                       {center.col + 64, center.row + 48});
 }
 
-static void composite(const World& world, const Ui& ui, const Bloom& bloom, Vector2 screen,
-                      float time) {
+static void renderScene(const World& world, const TerrainCache& cache, const Ui& ui,
+                        const Bloom& bloom, Vector2 screen, float time,
+                        const std::optional<Ghost>& ghost, const Particles& particles) {
+    BeginTextureMode(bloom.scene);
+    drawScene(world, cache, cameraFor(world, ui, screen), screen, time, ghost, particles);
+    EndTextureMode();
+    prepareBloom(bloom);
+}
+
+static void composite(const World& world, const TerrainCache& cache, const Ui& ui,
+                      const Bloom& bloom, Vector2 screen, float time) {
     ClearBackground(BLACK);
     presentBloom(bloom);
-    drawHud(world, ui, screen, time);
+    drawHud(world, cache, ui, screen, time);
     if (ui.forge) {
         drawForge(world, ui, screen, time);
     }
@@ -73,10 +85,16 @@ static int runSnapshot(const Options& options) {
     const Bloom bloom = loadBloom(1600, 900);
     RenderTexture2D output = LoadRenderTexture(1600, 900);
     const float time = static_cast<float>(options.ticks) / 60.0F;
-    renderScene(world, ui, bloom, screen, time, std::nullopt, particles);
-    BeginTextureMode(output);
-    composite(world, ui, bloom, screen, time);
-    EndTextureMode();
+    const TerrainCache cache = warmAround(TerrainCache{}, world);
+    const double start = GetTime();
+    for (int frame = 0; frame < options.frames; ++frame) {
+        renderScene(world, cache, ui, bloom, screen, time, std::nullopt, particles);
+        BeginTextureMode(output);
+        composite(world, cache, ui, bloom, screen, time);
+        EndTextureMode();
+    }
+    TraceLog(LOG_INFO, "LEYLINE: %.2f ms per frame",
+             (GetTime() - start) * 1000.0 / static_cast<double>(options.frames));
     Image image = LoadImageFromTexture(output.texture);
     ImageFlipVertical(&image);
     ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8);
@@ -93,6 +111,7 @@ struct Game {
     Ui ui;
     Drag drag;
     Particles particles;
+    TerrainCache terrain;
     double accumulator = 0;
     double sinceSave = 0;
 };
@@ -150,10 +169,11 @@ static int runGame(const Options& options) {
         sounds = playEvents(sounds, game.world);
         const Camera2D camera = cameraFor(game.world, game.ui, screen);
         const auto time = static_cast<float>(GetTime());
-        renderScene(game.world, game.ui, bloom, screen, time,
+        game.terrain = warmAround(std::move(game.terrain), game.world);
+        renderScene(game.world, game.terrain, game.ui, bloom, screen, time,
                     ghostAt(game.world, game.ui, camera, screen), game.particles);
         BeginDrawing();
-        composite(game.world, game.ui, bloom, screen, time);
+        composite(game.world, game.terrain, game.ui, bloom, screen, time);
         EndDrawing();
     }
     saveWorld(game.world, savePath());

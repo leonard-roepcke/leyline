@@ -106,7 +106,7 @@ World runDarkness(World world) {
         return world;
     }
     world.wave += 1;
-    const int count = std::min(3 + world.wave * 2, 40);
+    const int count = std::min(2 + world.wave * 2, 40);
     const float hp = 8.0F + static_cast<float>(world.wave) * 4.0F;
     for (int i = 0; i < count; ++i) {
         world.creatures.push_back({spawnPoint(world, i), hp, hp, 0});
@@ -142,8 +142,9 @@ static float creatureSpeed(const World& world, const Creature& creature) {
 
 World moveCreatures(World world) {
     std::vector<Tile> destroyed;
+    const std::vector<LightSource> sources = lightSources(world);
     for (Creature& creature : world.creatures) {
-        creature.hp -= 0.01F * lightAt(world, creature.pos);
+        creature.hp -= 0.01F * lightFrom(sources, creature.pos);
         const std::optional<Tile> target = creatureTarget(world, creature.pos);
         if (!target) {
             continue;
@@ -164,7 +165,13 @@ World moveCreatures(World world) {
     for (const Tile tile : destroyed) {
         world = removeStructure(std::move(world), tile, EventKind::Destroyed);
     }
-    std::erase_if(world.creatures, [](const Creature& creature) { return creature.hp <= 0.0F; });
+    std::erase_if(world.creatures, [&world](const Creature& creature) {
+        if (creature.hp > 0.0F) {
+            return false;
+        }
+        world.events.push_back({EventKind::Killed, creature.pos, Element::Raw});
+        return true;
+    });
     return world;
 }
 

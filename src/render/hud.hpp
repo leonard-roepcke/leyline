@@ -3,6 +3,7 @@
 #include <raylib.h>
 
 #include "core/world.hpp"
+#include "render/terrain_cache.hpp"
 
 namespace ley {
 
@@ -15,7 +16,8 @@ struct Ui {
 };
 
 bool slotUnlocked(const World& world, int index);
-void drawHud(const World& world, const Ui& ui, Vector2 screen, float time);
+void drawHud(const World& world, const TerrainCache& cache, const Ui& ui, Vector2 screen,
+             float time);
 void drawForge(const World& world, const Ui& ui, Vector2 screen, float time);
 
 } // namespace ley

@@ -148,6 +148,13 @@ const Structure* structureAt(const World& world, Tile tile);
 bool canPlace(const World& world, const Placement& placement);
 float structureMaxHp(Kind kind);
 
+struct LightSource {
+    Vec pos;
+    float radius = 0;
+};
+
+std::vector<LightSource> lightSources(const World& world);
+float lightFrom(const std::vector<LightSource>& sources, Vec pos);
 float lightAt(const World& world, Vec pos);
 float beaconRadius(float energy);
 int ticksToPulse(const World& world);

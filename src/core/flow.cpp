@@ -36,16 +36,38 @@ static bool pathLeadsAway(const World& world, Tile from, Dir dir) {
     return target != nullptr && target->kind == Kind::Path && target->dir == dir;
 }
 
+static bool isConsumer(Kind kind) {
+    return kind == Kind::Tower || kind == Kind::Beacon || kind == Kind::Grower ||
+           kind == Kind::Portal;
+}
+
+static bool feedConsumerInplace(World& world, Tile target, const Orb& orb) {
+    const auto found = world.structures.find(target);
+    if (found == world.structures.end() || !isConsumer(found->second.kind)) {
+        return false;
+    }
+    Structure& consumer = found->second;
+    if (static_cast<int>(consumer.inputs.size()) >= inputCapacity(consumer.kind)) {
+        return false;
+    }
+    consumer.inputs.push_back(orb);
+    return true;
+}
+
 static void emitInplace(World& world, Tile tile, std::set<Tile>& occupied) {
     Structure& source = world.structures.at(tile);
     for (int attempt = 0; attempt < 4 && !source.outputs.empty(); ++attempt) {
         const Dir dir = allDirs[(source.robin + attempt) % 4];
         const Tile target = neighbor(tile, dir);
-        if (!pathLeadsAway(world, tile, dir) || occupied.contains(target)) {
+        const Orb orb = source.outputs.front();
+        const bool onPath = pathLeadsAway(world, tile, dir) && !occupied.contains(target);
+        if (!onPath && !feedConsumerInplace(world, target, orb)) {
             continue;
         }
-        world.orbs.push_back({source.outputs.front(), target, 0.0F});
-        occupied.insert(target);
+        if (onPath) {
+            world.orbs.push_back({orb, target, 0.0F});
+            occupied.insert(target);
+        }
         source.outputs.erase(source.outputs.begin());
         source.robin = (source.robin + attempt + 1) % 4;
         return;

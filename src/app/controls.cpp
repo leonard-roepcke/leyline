@@ -32,7 +32,7 @@ Ui handleKeys(Ui ui, const World& world) {
     }
     const float wheel = GetMouseWheelMove();
     if (wheel != 0.0F) {
-        ui.zoom = std::clamp(ui.zoom * (wheel > 0 ? 1.1F : 0.9F), 0.5F, 2.2F);
+        ui.zoom = std::clamp(ui.zoom * (wheel > 0 ? 1.1F : 0.9F), 0.7F, 2.2F);
     }
     return ui;
 }

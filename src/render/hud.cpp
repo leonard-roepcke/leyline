@@ -102,30 +102,34 @@ static void drawPulseRing(const World& world, Vector2 screen, float time) {
     }
 }
 
-static Color minimapColor(const World& world, Tile tile) {
+static Color minimapColor(const World& world, const TerrainCache& cache,
+                          const std::vector<LightSource>& sources, Tile tile) {
     if (world.structures.contains(tile)) {
         return {200, 220, 255, 255};
     }
-    switch (terrainAt(world, tile)) {
+    switch (cachedTerrain(cache, world, tile)) {
     case Terrain::Void:
         return {6, 6, 14, 255};
     case Terrain::Leyline:
         return {40, 140, 170, 255};
     default:
-        return mix({22, 20, 42, 255}, {70, 62, 130, 255}, lightAt(world, tileCenter(tile)));
+        return mix({22, 20, 42, 255}, {70, 62, 130, 255}, lightFrom(sources, tileCenter(tile)));
     }
 }
 
-static void drawMinimap(const World& world, Vector2 screen) {
-    constexpr int radius = 40;
-    constexpr float cell = 2.0F;
+static void drawMinimap(const World& world, const TerrainCache& cache, Vector2 screen) {
+    constexpr int radius = 24;
+    constexpr int stride = 2;
+    constexpr float cell = 3.0F;
     const float size = (radius * 2 + 1) * cell;
     const Rectangle frame{screen.x - size - 32.0F, screen.y - size - 32.0F, size + 16, size + 16};
     panel(frame, 0.12F);
     const Tile origin = tileAt(world.player);
+    const std::vector<LightSource> sources = lightSources(world);
     for (int row = -radius; row <= radius; ++row) {
         for (int col = -radius; col <= radius; ++col) {
-            const Color color = minimapColor(world, {origin.col + col, origin.row + row});
+            const Color color = minimapColor(
+                world, cache, sources, {origin.col + col * stride, origin.row + row * stride});
             DrawRectangleRec({frame.x + 8 + static_cast<float>(col + radius) * cell,
                               frame.y + 8 + static_cast<float>(row + radius) * cell, cell, cell},
                              color);
@@ -134,8 +138,8 @@ static void drawMinimap(const World& world, Vector2 screen) {
     const Vector2 middle{frame.x + 8 + (radius + 0.5F) * cell,
                          frame.y + 8 + (radius + 0.5F) * cell};
     for (const Creature& creature : world.creatures) {
-        const float offsetX = (creature.pos.px - world.player.px) * cell;
-        const float offsetY = (creature.pos.py - world.player.py) * cell;
+        const float offsetX = (creature.pos.px - world.player.px) * cell / stride;
+        const float offsetY = (creature.pos.py - world.player.py) * cell / stride;
         if (std::abs(offsetX) < radius * cell && std::abs(offsetY) < radius * cell) {
             DrawCircleV({middle.x + offsetX, middle.y + offsetY}, 2.0F, shadowRed);
         }
@@ -143,11 +147,12 @@ static void drawMinimap(const World& world, Vector2 screen) {
     DrawCircleV(middle, 3.0F, WHITE);
 }
 
-void drawHud(const World& world, const Ui& ui, Vector2 screen, float time) {
+void drawHud(const World& world, const TerrainCache& cache, const Ui& ui, Vector2 screen,
+             float time) {
     drawKnowledge(world);
     drawPulseRing(world, screen, time);
     drawHotbar(world, ui, screen);
-    drawMinimap(world, screen);
+    drawMinimap(world, cache, screen);
 }
 
 } // namespace ley
