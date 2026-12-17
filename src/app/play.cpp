@@ -4,6 +4,8 @@
 #include "app/actions.hpp"
 #include "app/game.hpp"
 #include "render/economy_hud.hpp"
+#include "render/gameover.hpp"
+#include "render/heart.hpp"
 #include "render/hud.hpp"
 #include "render/menu.hpp"
 #include "render/overlay.hpp"
@@ -26,7 +28,7 @@ Game startGame(World world) {
 }
 
 bool leavesGame(const Game& game) {
-    return escapeLeavesGame(game.ui.forge, game.ui.slot.has_value(), playerDead(game.world));
+    return escapeLeavesGame(game.ui.slot.has_value(), playerDead(game.world));
 }
 
 static bool respawnPressed(Vector2 screen) {
@@ -61,7 +63,6 @@ static Clock clockKeys(Clock clock, Vector2 screen) {
 
 static Game gatherControls(Game game, Vector2 screen) {
     if (playerDead(game.world)) {
-        game.ui.forge = false;
         game.drag = Drag{};
         game.pending = mergeInput(std::move(game.pending), Input{});
         game.pending = requestRespawn(std::move(game.pending), game.world, respawnPressed(screen));
@@ -111,7 +112,7 @@ Game advanceGame(Game game, Vector2 screen, double dt) {
 Game handleSaving(Game game, double dt) {
     game.sinceSave += dt;
     if (IsKeyPressed(KEY_F5) || game.sinceSave > 60.0) {
-        saveWorld(game.world, savePath());
+        persistWorld(game.world, savePath());
         game.sinceSave = 0;
     }
     if (IsKeyPressed(KEY_F9)) {
@@ -122,7 +123,7 @@ Game handleSaving(Game game, double dt) {
 }
 
 std::optional<Ghost> liveGhost(const Game& game, Vector2 screen) {
-    if (playerDead(game.world)) {
+    if (playerDead(game.world) || gameOver(game.world)) {
         return std::nullopt;
     }
     return ghostAt(game.world, game.ui, cameraFor(game.world, game.ui, screen), screen);
@@ -130,15 +131,23 @@ std::optional<Ghost> liveGhost(const Game& game, Vector2 screen) {
 
 void renderGame(const Game& game, const Bloom& bloom, Vector2 screen, float time,
                 const std::optional<Ghost>& ghost) {
+    Camera2D camera = cameraFor(game.world, game.ui, screen);
+    const float shake = shakeStrength(game.fx);
+    camera.offset.x += shake * std::sin(time * 53.0F);
+    camera.offset.y += shake * std::cos(time * 41.0F);
     BeginTextureMode(bloom.scene);
-    drawScene(game.world, game.terrain, cameraFor(game.world, game.ui, screen), screen, time, ghost,
-              game.particles, game.fx);
+    drawScene(game.world, game.terrain, camera, screen, time, ghost, game.particles, game.fx);
     EndTextureMode();
     prepareBloom(bloom);
 }
 
 void composeGame(const Game& game, const Bloom& bloom, Vector2 screen, float time, Vector2 mouse) {
     ClearBackground(BLACK);
+    if (gameOver(game.world)) {
+        presentBloom(bloom, gameOverGrade(game.overAge));
+        drawGameOver(game.world, screen, game.overAge, time, mouse);
+        return;
+    }
     const float danger = dangerLevel(game.world.playerHp, game.hurt, time);
     presentBloom(bloom, gameGrade(game.world, danger));
     drawNova({screen.x / 2.0F, screen.y / 2.0F}, game.nova, game.ui.zoom);
@@ -148,15 +157,13 @@ void composeGame(const Game& game, const Bloom& bloom, Vector2 screen, float tim
         drawRespawn(game.world, screen, time, buttonHit(button, mouse.x, mouse.y));
         return;
     }
-    drawHud(game.world, game.terrain, game.ui, screen, time);
+    drawHud(game.world, game.terrain, game.ui, screen, time, mouse);
+    drawShardHud(game.world, screen, time);
     drawEssenceSparks(game.fx, cameraFor(game.world, game.ui, screen), screen);
     drawEssencePanel(game.world, game.essence, screen, time);
     drawHealthGem(game.world, screen, time);
     const MenuButton clock = clockButton(screen.x, screen.y);
     drawClock(clock, game.clock.paused, game.clock.speed, time, buttonHit(clock, mouse.x, mouse.y));
-    if (game.ui.forge) {
-        drawForge(game.world, game.ui, screen, time);
-    }
 }
 
 } // namespace ley

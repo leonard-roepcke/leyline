@@ -3,6 +3,7 @@
 #include <iterator>
 
 #include "app/app.hpp"
+#include "app/flow.hpp"
 #include "io/save.hpp"
 
 namespace ley {
@@ -40,6 +41,15 @@ bool saveWorld(const World& world, const std::filesystem::path& path) {
         }
     }
     std::filesystem::rename(temporary, path, error);
+    return !error;
+}
+
+bool persistWorld(const World& world, const std::filesystem::path& path) {
+    if (keepsSave(world)) {
+        return saveWorld(world, path);
+    }
+    std::error_code error;
+    std::filesystem::remove(path, error);
     return !error;
 }
 

@@ -9,12 +9,37 @@ Screen screenAfter(Screen current, MenuItem activated, bool leaveGame) {
     if (current == Screen::Playing) {
         return leaveGame ? Screen::Title : Screen::Playing;
     }
+    if (current == Screen::GameOver) {
+        if (activated == MenuItem::Retry) {
+            return Screen::Playing;
+        }
+        return leaveGame || activated == MenuItem::Home ? Screen::Title : Screen::GameOver;
+    }
     const bool starts = activated == MenuItem::Continue || newGameDifficulty(activated);
     return starts ? Screen::Playing : Screen::Title;
 }
 
-bool escapeLeavesGame(bool forgeOpen, bool handHeld, bool dead) {
-    return dead || (!forgeOpen && !handHeld);
+Screen screenFor(Screen current, const World& world) {
+    return current == Screen::Playing && gameOver(world) ? Screen::GameOver : current;
+}
+
+bool keepsSave(const World& world) {
+    return !gameOver(world);
+}
+
+std::optional<Difficulty> continueDifficulty(const std::optional<World>& saved) {
+    if (!saved || !keepsSave(*saved)) {
+        return std::nullopt;
+    }
+    return saved->difficulty;
+}
+
+bool gameOverChoosable(float age) {
+    return age >= 1.6F;
+}
+
+bool escapeLeavesGame(bool handHeld, bool dead) {
+    return dead || !handHeld;
 }
 
 Clock togglePause(Clock clock) {

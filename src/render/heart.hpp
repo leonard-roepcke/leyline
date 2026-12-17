@@ -18,6 +18,11 @@ void drawElementSigil(Element element, Vector2 center, float size, float alpha);
 void drawDemandBadge(const Demand& demand, Vector2 center, float radius, float time);
 void drawEssenceCrystal(Vector2 center, float size, Color color);
 void drawFlourishes(const Flourishes& fx);
+void drawShard(Vector2 center, float size, float angle, bool filled, float time);
+void drawHeartShards(const World& world, Vector2 center, float time);
+void drawShardHud(const World& world, Vector2 screen, float time);
+void drawShatter(const Flourish& item);
+void drawUnlock(const Flourish& item);
 void drawVitality(const World& world, const TileRange& range, float time);
 
 } // namespace ley

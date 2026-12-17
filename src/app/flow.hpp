@@ -1,13 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "core/world.hpp"
 #include "render/menu.hpp"
 
 namespace ley {
 
-enum class Screen : std::uint8_t { Title, Playing };
+enum class Screen : std::uint8_t { Title, Playing, GameOver };
 
 inline constexpr int respawnDelay = 2 * ticksPerSecond;
 inline constexpr int maxStepsPerFrame = 8;
@@ -31,7 +32,11 @@ Clock cycleClock(Clock clock);
 TickPlan planTicks(double accumulator, double dt, const Clock& clock);
 
 Screen screenAfter(Screen current, MenuItem activated, bool leaveGame);
-bool escapeLeavesGame(bool forgeOpen, bool handHeld, bool dead);
+Screen screenFor(Screen current, const World& world);
+bool keepsSave(const World& world);
+std::optional<Difficulty> continueDifficulty(const std::optional<World>& saved);
+bool gameOverChoosable(float age);
+bool escapeLeavesGame(bool handHeld, bool dead);
 float respawnCharge(int deadTicks);
 bool respawnReady(const World& world);
 Input requestRespawn(Input pending, const World& world, bool requested);

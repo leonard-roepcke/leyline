@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "render/machines.hpp"
 #include "render/palette.hpp"
 #include "render/shapes.hpp"
 
@@ -106,20 +107,36 @@ void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir 
         drawStar(center, 4, size * 0.8F, size * 0.3F, 0.0F, color);
         break;
     case Kind::Mint:
-        drawStar(center, 6, size * 0.8F, size * 0.4F, 0.0F, color);
+        drawMintIcon(center, size, color);
         break;
     case Kind::Lab:
+        drawLabIcon(center, size, color);
+        break;
     case Kind::Infuser:
+        drawInfuserIcon(Element::Fire, center, size, color);
+        break;
     case Kind::Combiner:
-        glyphIcon(center, size, color);
+        drawCombinerIcon(center, size, color);
         break;
     case Kind::Condenser:
-        portalIcon(center, size, color, angle);
+        drawCondenserIcon(center, size, color);
         break;
     case Kind::Pylon:
-        beaconIcon(center, size * 0.8F, color);
+        drawPylonIcon(center, size, color);
         break;
     }
+}
+
+void drawItemIcon(Kind kind, Element element, Vector2 center, float size, Color color, Dir facing) {
+    if (kind == Kind::Infuser) {
+        drawInfuserIcon(element, center, size, color);
+        return;
+    }
+    drawKindIconFacing(kind, center, size, color, facing);
+}
+
+Color itemColor(Kind kind, Element element) {
+    return kind == Kind::Infuser ? elementColor(element) : kindColor(kind);
 }
 
 void drawKindIcon(Kind kind, Vector2 center, float size, Color color) {

@@ -7,10 +7,13 @@
 
 namespace ley {
 
-static Tile nearestLeyline(const World& world) {
+static Tile nearestBlueLeyline(const World& world) {
     const Tile origin = tileAt(world.player);
     return searchRings(origin, 40,
-                       [&world](Tile tile) { return terrainAt(world, tile) == Terrain::Leyline; })
+                       [&world](Tile tile) {
+                           return terrainAt(world, tile) == Terrain::Leyline &&
+                                  leylineTier(world, tile) == LeylineTier::Blue;
+                       })
         .value_or(origin);
 }
 
@@ -28,28 +31,37 @@ struct DemoPiece {
     int col;
     int row;
     Kind kind;
-    Dir dir;
-    int slot;
+    Element element = Element::Raw;
 };
 
 static constexpr DemoPiece demoPieces[] = {
-    {0, 0, Kind::Well, Dir::East, 0},    {1, 0, Kind::Path, Dir::East, 0},
-    {2, 0, Kind::Path, Dir::East, 0},    {3, 0, Kind::Glyph, Dir::East, 1},
-    {4, 0, Kind::Path, Dir::East, 0},    {5, 0, Kind::Path, Dir::East, 0},
-    {6, 0, Kind::Tower, Dir::East, 0},   {3, 1, Kind::Path, Dir::South, 0},
-    {3, 2, Kind::Path, Dir::South, 0},   {-5, 4, Kind::Beacon, Dir::East, 0},
-    {0, -1, Kind::Path, Dir::North, 0},  {0, -2, Kind::Glyph, Dir::North, 2},
-    {1, -2, Kind::Path, Dir::East, 0},   {2, -2, Kind::Path, Dir::East, 0},
-    {3, -2, Kind::Path, Dir::North, 0},  {3, -3, Kind::Path, Dir::North, 0},
-    {3, -4, Kind::Path, Dir::East, 0},   {4, -4, Kind::Tower, Dir::East, 0},
-    {-1, 0, Kind::Path, Dir::West, 0},   {-2, 0, Kind::Path, Dir::South, 0},
-    {-2, 1, Kind::Path, Dir::South, 0},  {-2, 2, Kind::Grower, Dir::South, 0},
-    {6, 4, Kind::Portal, Dir::East, 0},  {-4, -3, Kind::Portal, Dir::North, 0},
-    {-5, 1, Kind::Tower, Dir::East, 0},  {7, 3, Kind::Tower, Dir::East, 0},
-    {5, 1, Kind::Path, Dir::South, 0},   {5, 2, Kind::Path, Dir::South, 0},
-    {5, 3, Kind::Path, Dir::South, 0},   {6, 3, Kind::Path, Dir::East, 0},
-    {-1, -2, Kind::Tower, Dir::East, 0}, {2, 2, Kind::Mint, Dir::East, 0},
-    {4, 2, Kind::Lab, Dir::East, 0},
+    {0, 0, Kind::Well},
+    {1, 0, Kind::Path},
+    {2, 0, Kind::Path},
+    {2, -1, Kind::Path},
+    {2, 1, Kind::Path},
+    {3, -1, Kind::Infuser, Element::Fire},
+    {3, 1, Kind::Infuser, Element::Water},
+    {4, -1, Kind::Path},
+    {5, -1, Kind::Path},
+    {6, -1, Kind::Path},
+    {4, 1, Kind::Path},
+    {5, 1, Kind::Path},
+    {6, 1, Kind::Path},
+    {6, 0, Kind::Combiner},
+    {7, 0, Kind::Path},
+    {8, 0, Kind::Mint},
+    {5, -2, Kind::Path},
+    {5, -3, Kind::Lab},
+    {1, 1, Kind::Path},
+    {1, 2, Kind::Path},
+    {1, 3, Kind::Condenser},
+    {2, 3, Kind::Mint},
+    {-2, -3, Kind::Pylon},
+    {-5, 4, Kind::Beacon},
+    {-5, 1, Kind::Tower},
+    {7, 3, Kind::Tower},
+    {6, 4, Kind::Portal},
 };
 
 static World charge(World world, Tile tile, float energy) {
@@ -64,15 +76,32 @@ static World arm(World world, Tile tile, Element element, int count) {
     return world;
 }
 
+static World prime(World world, Tile tile, std::vector<Orb> inputs) {
+    world.structures.at(tile).inputs = std::move(inputs);
+    return world;
+}
+
+static World primeMachines(World world, Tile well) {
+    const auto at = [well](int col, int row) { return Tile{well.col + col, well.row + row}; };
+    const Orb raw{Element::Raw, 4};
+    const Orb fire{Element::Fire, 4};
+    const Orb water{Element::Water, 4};
+    world = prime(std::move(world), at(6, 0), {fire, water, water, fire, water});
+    world = prime(std::move(world), at(1, 3), {raw, raw});
+    world = prime(std::move(world), at(8, 0), {{Element::Steam, 4}, {Element::Steam, 4}});
+    world = prime(std::move(world), at(2, 3), {{Element::Raw, 12}});
+    world = prime(std::move(world), at(3, -1), {raw});
+    return prime(std::move(world), at(3, 1), {raw});
+}
+
 static World layOut(World world, Tile well) {
     const auto at = [well](int col, int row) { return Tile{well.col + col, well.row + row}; };
     for (const DemoPiece& piece : demoPieces) {
-        world = put(std::move(world), at(piece.col, piece.row), piece.kind, piece.dir, piece.slot);
+        world = put(std::move(world), at(piece.col, piece.row), piece.kind, Dir::East, 0);
+        world.structures.at(at(piece.col, piece.row)).tint = piece.element;
     }
     world = charge(std::move(world), at(-5, 4), 120.0F);
-    world = charge(std::move(world), at(-2, 2), 10.0F);
     world = charge(std::move(world), at(6, 4), 22.0F);
-    world = charge(std::move(world), at(-4, -3), portalCharge);
     world = arm(std::move(world), at(-5, 1), Element::Lightning, 5);
     return arm(std::move(world), at(7, 3), Element::Ice, 6);
 }
@@ -117,40 +146,23 @@ static World seatHeart(World world, Tile tile) {
     return world;
 }
 
-static World setDemand(World world, Tile well) {
-    const Orb raw = wellOrb(world, well);
-    const std::vector<Orb> made = applyRecipe(world.recipes[1], {raw});
+static World setDemand(World world) {
     world.researchLevel = 2;
     world.demand = demandFor(world.seed, world.researchLevel);
-    world.demand.element = made.empty() ? raw.element : made.front().element;
+    world.demand.element = Element::Fire;
     world.demand.delivered = world.demand.needed * 2 / 5;
-    world.essence = 30;
+    world.essence = 140;
+    world.heartShards = maxHeartShards(world.difficulty) - 1;
     return world;
 }
 
-static World besideWell(World world, Tile well) {
-    for (const Dir dir : allDirs) {
-        const Tile tile = neighbor(well, dir);
-        if (terrainAt(world, tile) != Terrain::Void && structureAt(world, tile) == nullptr) {
-            return put(std::move(world), tile, Kind::Mint, Dir::East, 0);
-        }
-    }
-    return world;
-}
-
-static World tapLeylines(World world, Tile well) {
-    const auto free = [&world](Tile tile) {
-        return terrainAt(world, tile) == Terrain::Leyline && structureAt(world, tile) == nullptr;
-    };
-    const std::optional<Tile> node = searchRings(well, 9, [&](Tile tile) { return free(tile); });
-    if (node) {
-        world = put(std::move(world), *node, Kind::Well, Dir::East, 0);
-        world = besideWell(std::move(world), *node);
-    }
-    const std::optional<Tile> line =
-        searchRings({well.col - 6, well.row - 1}, 6, [&](Tile tile) { return free(tile); });
-    if (line) {
-        world = put(std::move(world), *line, Kind::Tower, Dir::East, 0);
+static World tapRedLeyline(World world, Tile well) {
+    const std::optional<Tile> red = searchRings(well, 14, [&world](Tile tile) {
+        return terrainAt(world, tile) == Terrain::Leyline &&
+               leylineTier(world, tile) == LeylineTier::Red && structureAt(world, tile) == nullptr;
+    });
+    if (red) {
+        world = put(std::move(world), *red, Kind::Tower, Dir::East, 0);
     }
     return world;
 }
@@ -159,9 +171,7 @@ World demoWorld(std::uint64_t seed) {
     World world = newWorld(seed);
     world.knowledge.runes.fill(true);
     world.knowledge.kinds.fill(true);
-    world.recipes[1] = {Rune::Fire, Rune::Amplify, Rune::Split};
-    world.recipes[2] = {Rune::Water, Rune::Air};
-    const Tile well = nearestLeyline(world);
+    const Tile well = nearestBlueLeyline(world);
     for (int row = -6; row <= 7; ++row) {
         for (int col = -8; col <= 12; ++col) {
             const Tile tile{well.col + col, well.row + row};
@@ -170,11 +180,12 @@ World demoWorld(std::uint64_t seed) {
             }
         }
     }
-    world = seatHeart(std::move(world), {well.col + 3, well.row + 3});
+    world = seatHeart(std::move(world), {well.col - 2, well.row + 2});
     world = layOut(std::move(world), well);
-    world = setDemand(std::move(world), well);
-    world = tapLeylines(std::move(world), well);
-    world.player = tileCenter({well.col + 1, well.row + 2});
+    world = primeMachines(std::move(world), well);
+    world = setDemand(std::move(world));
+    world = tapRedLeyline(std::move(world), well);
+    world.player = tileCenter({well.col + 2, well.row + 1});
     world = raiseWalls(std::move(world), well);
     world = addCreatures(std::move(world), well);
     world.tick = firstPulseOf(world) - 20 * ticksPerSecond;

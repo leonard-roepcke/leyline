@@ -11,13 +11,20 @@ static Session stepSession(Session session, Vector2 screen, double dt) {
     if (session.screen == Screen::Title) {
         return updateTitle(std::move(session), screen);
     }
+    if (session.screen == Screen::GameOver) {
+        return updateGameOver(std::move(session), screen, dt);
+    }
     const bool leave = IsKeyPressed(KEY_ESCAPE) && leavesGame(session.game);
     if (screenAfter(session.screen, MenuItem::None, leave) == Screen::Title) {
-        saveWorld(session.game.world, savePath());
+        persistWorld(session.game.world, savePath());
         return openTitle(std::move(session));
     }
     session.game = advanceGame(std::move(session.game), screen, dt);
     session.game = handleSaving(std::move(session.game), dt);
+    session.screen = screenFor(session.screen, session.game.world);
+    if (session.screen == Screen::GameOver) {
+        persistWorld(session.game.world, savePath());
+    }
     return session;
 }
 
@@ -80,12 +87,12 @@ static int runGame(const Options& options) {
         bloom = resizeBloom(bloom, GetScreenWidth(), GetScreenHeight());
         art = resizeTitleArt(art, GetScreenWidth(), GetScreenHeight());
         session = stepSession(std::move(session), screen, GetFrameTime());
-        const bool playing = session.screen == Screen::Playing;
+        const bool playing = session.screen != Screen::Title;
         sounds = playEvents(sounds, playing ? session.game.world : calm);
         drawFrame(session, bloom, art, screen, static_cast<float>(GetTime()));
     }
-    if (session.screen == Screen::Playing) {
-        saveWorld(session.game.world, savePath());
+    if (session.screen != Screen::Title) {
+        persistWorld(session.game.world, savePath());
     }
     unloadSounds(sounds);
     unloadTitleArt(art);

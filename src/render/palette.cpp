@@ -82,7 +82,16 @@ static void drawElementRune(Rune rune, Vector2 center, float size, Color color) 
     switch (rune) {
     case Rune::Fire:
         polyline(center, size,
-                 {{0, -1}, {0.6F, 0.2F}, {0.35F, 0.8F}, {-0.35F, 0.8F}, {-0.6F, 0.2F}, {0, -1}},
+                 {{-0.5F, 0.85F},
+                  {-0.75F, 0.15F},
+                  {-0.45F, -0.5F},
+                  {-0.25F, -0.05F},
+                  {0, -1},
+                  {0.25F, -0.05F},
+                  {0.45F, -0.5F},
+                  {0.75F, 0.15F},
+                  {0.5F, 0.85F},
+                  {-0.5F, 0.85F}},
                  color);
         break;
     case Rune::Water:
@@ -151,12 +160,37 @@ void drawGlow(Vector2 center, float radius, Color color) {
                        fade(color, 0.0F));
 }
 
+static void drawGoldSparkle(Vector2 center, float radius) {
+    const auto time = static_cast<float>(GetTime());
+    const float twinkle = 0.6F + 0.4F * std::sin(time * 7.0F + center.x * 0.05F);
+    const float reach = radius * (1.5F + 0.5F * twinkle);
+    const Color shine = fade(WHITE, 0.85F * twinkle);
+    DrawLineEx({center.x - reach, center.y}, {center.x + reach, center.y}, 1.2F, shine);
+    DrawLineEx({center.x, center.y - reach}, {center.x, center.y + reach}, 1.2F, shine);
+}
+
+float orbRadius(LeylineTier tier) {
+    constexpr float table[] = {3.4F, 4.6F, 5.8F};
+    return table[static_cast<int>(tier)];
+}
+
 void drawOrb(Orb orb, Vector2 center, float scale) {
-    const float radius = (2.5F + std::sqrt(static_cast<float>(orb.power)) * 1.1F) * scale;
+    const LeylineTier tier = orbTier(orb);
+    const float radius = orbRadius(tier) * scale;
     const Color color = elementColor(orb.element);
-    drawGlow(center, radius * 2.8F, fade(color, 0.45F));
+    const Color halo = tierColor(tier);
+    drawGlow(center, radius * 2.8F, fade(mix(color, halo, 0.4F), 0.45F));
+    if (tier != LeylineTier::Blue) {
+        const float ring = radius + 1.6F * scale;
+        DrawRing(center, ring - 1.2F * scale, ring + 0.4F * scale, 0, 360, 20, halo);
+    } else {
+        DrawRing(center, radius, radius + 0.9F * scale, 0, 360, 16, fade(halo, 0.7F));
+    }
     DrawCircleV(center, radius, color);
-    DrawCircleV(center, radius * 0.5F, mix(color, WHITE, 0.8F));
+    DrawCircleV(center, radius * 0.45F, mix(color, WHITE, 0.8F));
+    if (tier == LeylineTier::Gold) {
+        drawGoldSparkle(center, radius);
+    }
 }
 
 void drawLock(Vector2 center, float size, Color color) {

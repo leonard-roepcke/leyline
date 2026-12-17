@@ -5,6 +5,6 @@
 
 namespace ley {
 
-void drawGhost(const World& world, const Ghost& ghost, float time);
+void drawGhost(const Ghost& ghost, float time);
 
 } // namespace ley

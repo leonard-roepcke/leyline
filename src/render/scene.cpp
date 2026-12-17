@@ -6,6 +6,7 @@
 
 #include "core/random.hpp"
 #include "render/actors.hpp"
+#include "render/blueprint.hpp"
 #include "render/ghost.hpp"
 #include "render/heart.hpp"
 #include "render/palette.hpp"
@@ -238,6 +239,7 @@ void drawScene(const World& world, const TerrainCache& cache, const Camera2D& ca
     drawTerrain(world, terrain, tiles, grid, time);
     drawHeartAura(world, time);
     drawRelics(world, tiles, time);
+    drawBlueprint(world, time);
     drawStructures(world, range, time);
     if (!heartTile(world)) {
         drawHeartGhost(world, time);
@@ -251,7 +253,7 @@ void drawScene(const World& world, const TerrainCache& cache, const Camera2D& ca
     drawFlourishes(fx);
     drawMage(world, time);
     if (ghost) {
-        drawGhost(world, *ghost, time);
+        drawGhost(*ghost, time);
     }
     EndMode2D();
 }

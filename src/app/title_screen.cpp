@@ -6,8 +6,7 @@
 namespace ley {
 
 std::optional<Difficulty> savedDifficulty() {
-    const std::optional<World> world = loadWorld(savePath());
-    return world ? std::optional<Difficulty>{world->difficulty} : std::nullopt;
+    return continueDifficulty(loadWorld(savePath()));
 }
 
 Session openTitle(Session session) {
@@ -23,16 +22,25 @@ static std::uint64_t freshSeed() {
     return (static_cast<std::uint64_t>(device()) << 32U) ^ device();
 }
 
+Session beginWorld(Session session, Difficulty difficulty) {
+    World world = newWorld(freshSeed(), difficulty);
+    saveWorld(world, savePath());
+    session.screen = Screen::Playing;
+    session.game = startGame(std::move(world));
+    session.fade = 1.0F;
+    return session;
+}
+
 static Session activate(Session session, MenuItem item) {
     session.quit = item == MenuItem::Quit;
     std::optional<World> world;
     if (item == MenuItem::Continue) {
         world = loadWorld(savePath());
+        world = continueDifficulty(world) ? world : std::nullopt;
         session.saved = world ? session.saved : std::nullopt;
     }
     if (const std::optional<Difficulty> difficulty = newGameDifficulty(item)) {
-        world = newWorld(freshSeed(), *difficulty);
-        saveWorld(*world, savePath());
+        return beginWorld(std::move(session), *difficulty);
     }
     if (!world) {
         session.focus = defaultFocus(session.saved.has_value());

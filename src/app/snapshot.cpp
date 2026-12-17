@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include "app/game.hpp"
 #include "render/layout.hpp"
 
@@ -18,6 +20,17 @@ static std::optional<Ghost> snapshotGhost(const World& world, const Ui& ui) {
                  world.essence >= placementCost(world, placement)};
 }
 
+static Game endGame(Game game) {
+    const std::optional<Tile> heart = heartTile(game.world);
+    if (heart) {
+        game.world.structures.erase(*heart);
+    }
+    game.world.heartShards = 0;
+    game.world.wave = std::max(game.world.wave, 7);
+    game.overAge = 4.0F;
+    return game;
+}
+
 static Game snapshotGame(const Options& options) {
     const Difficulty difficulty = options.difficulty.value_or(Difficulty::Normal);
     World world = options.demo ? demoWorld(options.seed) : newWorld(options.seed, difficulty);
@@ -33,9 +46,10 @@ static Game snapshotGame(const Options& options) {
     game.world.deadTicks = options.dead ? options.deadTicks : game.world.deadTicks;
     game.hurt = options.hp ? 0.6F : 0.0F;
     game.clock = Clock{options.speed <= 0, std::max(1, options.speed)};
-    game.ui.forge = options.forge;
-    game.ui.forgeSlot = 1;
     game.ui.zoom = options.zoom;
+    if (options.gameOver) {
+        game = endGame(std::move(game));
+    }
     game.ui.slot = options.ghost >= 0 ? std::optional<int>{options.ghost} : std::nullopt;
     return game;
 }
@@ -45,6 +59,19 @@ static Session snapshotSession(const Options& options) {
     session.saved = options.difficulty.value_or(Difficulty::Hard);
     session.focus = MenuItem::None;
     return session;
+}
+
+static Vector2 snapshotMouse(const Options& options, Vector2 screen) {
+    if (options.hoverSlot >= 0 && options.hoverSlot < hotbarSlots) {
+        const Rectangle rect = hotbarRect(options.hoverSlot, screen);
+        return {rect.x + rect.width / 2.0F, rect.y + rect.height / 2.0F};
+    }
+    if (options.gameOver) {
+        const MenuButton retry = gameOverButtons(screen.x, screen.y).back();
+        return {retry.x, retry.y};
+    }
+    const MenuButton respawn = respawnButton(screen.x, screen.y);
+    return {respawn.x, respawn.y};
 }
 
 struct Targets {
@@ -67,8 +94,7 @@ static void renderFrame(const Options& options, const Game& game, const Targets&
         ClearBackground(BLACK);
         presentBloom(bloom, Grade{});
     } else {
-        const MenuButton respawn = respawnButton(screen.x, screen.y);
-        composeGame(game, bloom, screen, time, {respawn.x, respawn.y});
+        composeGame(game, bloom, screen, time, snapshotMouse(options, screen));
     }
     EndTextureMode();
 }

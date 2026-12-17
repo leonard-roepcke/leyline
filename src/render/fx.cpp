@@ -11,6 +11,10 @@ float flourishDuration(FlourishKind kind) {
         return 2.2F;
     case FlourishKind::Bounty:
         return 1.3F;
+    case FlourishKind::Unlock:
+        return 2.6F;
+    case FlourishKind::Shatter:
+        return 1.8F;
     default:
         return 1.2F;
     }
@@ -18,8 +22,11 @@ float flourishDuration(FlourishKind kind) {
 
 static std::optional<FlourishKind> flourishFor(EventKind kind) {
     switch (kind) {
-    case EventKind::LevelUp:
     case EventKind::Researched:
+        return FlourishKind::Unlock;
+    case EventKind::HeartShattered:
+        return FlourishKind::Shatter;
+    case EventKind::LevelUp:
     case EventKind::HeartFormed:
         return FlourishKind::Nova;
     case EventKind::Earned:
@@ -35,7 +42,7 @@ Flourishes spawnFlourishes(Flourishes fx, const std::vector<Event>& events) {
     for (const Event& event : events) {
         const std::optional<FlourishKind> kind = flourishFor(event.kind);
         if (kind) {
-            fx.items.push_back({*kind, event.pos, event.element, 0.0F});
+            fx.items.push_back({*kind, event.pos, event.element, 0.0F, event.value});
         }
     }
     return fx;
@@ -48,6 +55,41 @@ Flourishes ageFlourishes(Flourishes fx, float dt) {
     std::erase_if(fx.items,
                   [](const Flourish& item) { return item.age >= flourishDuration(item.kind); });
     return fx;
+}
+
+float shakeStrength(const Flourishes& fx) {
+    float strength = 0.0F;
+    for (const Flourish& item : fx.items) {
+        if (item.kind != FlourishKind::Shatter) {
+            continue;
+        }
+        const float rest = std::max(0.0F, 1.0F - item.age / 0.9F);
+        strength = std::max(strength, rest * rest * 14.0F);
+    }
+    return strength;
+}
+
+MachineCycle machineCycle(const Structure& structure) {
+    const bool working = structure.timer > 0;
+    const float progress = working ? digestProgress(structure.timer, structure.kind) : 1.0F;
+    return {progress, working, !working && structure.inputs.empty()};
+}
+
+float stampLift(float progress) {
+    return std::clamp((progress - 0.06F) / 0.3F, 0.0F, 1.0F);
+}
+
+float burstAmount(float progress) {
+    const float rest = std::clamp(1.0F - progress / 0.25F, 0.0F, 1.0F);
+    return rest * rest;
+}
+
+int filledShards(const World& world) {
+    return std::clamp(world.heartShards, 0, maxHeartShards(world.difficulty));
+}
+
+float gameOverProgress(float age) {
+    return std::clamp(age / 3.0F, 0.0F, 1.0F);
 }
 
 Counter startCounter(int value) {

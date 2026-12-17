@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "render/heart.hpp"
+#include "render/machines.hpp"
 #include "render/palette.hpp"
 #include "render/shapes.hpp"
 #include "render/structures.hpp"
@@ -79,23 +80,16 @@ static void drawPoverty(Vector2 spot, float time) {
                fade(invalidColor, pulse));
 }
 
-void drawGhost(const World& world, const Ghost& ghost, float time) {
+void drawGhost(const Ghost& ghost, float time) {
     const Placement& placement = ghost.placement;
     const Vector2 center = toPx(tileCenter(placement.tile));
-    const Color color = ghost.valid ? kindColor(placement.kind) : invalidColor;
+    const Color color = ghost.valid ? itemColor(placement.kind, placement.element) : invalidColor;
     drawArea(placement, center, time, ghost.valid ? color : fade(invalidColor, 0.5F));
     const float pulse = 0.6F + 0.4F * std::sin(time * 5.0F);
     DrawRectangleLinesEx({center.x - tilePx / 2, center.y - tilePx / 2, tilePx, tilePx}, 2.0F,
                          fade(ghost.valid ? validColor : invalidColor, pulse));
-    if (placement.kind == Kind::Glyph) {
-        const Recipe& recipe = world.recipes[static_cast<std::size_t>(placement.slot)];
-        const std::vector<Orb> outputs = previewRecipe(recipe);
-        const Element tint = outputs.empty() ? Element::Raw : outputs.front().element;
-        drawRuneCircle(recipe, center, 11.0F, time * 0.35F,
-                       ghost.valid ? elementColor(tint) : invalidColor);
-    } else {
-        drawKindIconFacing(placement.kind, center, 12.0F, fade(color, 0.85F), placement.dir);
-    }
+    drawItemIcon(placement.kind, placement.element, center, 12.0F, fade(color, 0.85F),
+                 placement.dir);
     if (!ghost.valid) {
         drawCross(center);
     }

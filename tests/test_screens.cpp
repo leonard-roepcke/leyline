@@ -75,12 +75,27 @@ TEST_CASE("screen transitions") {
     CHECK(screenAfter(Screen::Playing, MenuItem::None, true) == Screen::Title);
 }
 
-TEST_CASE("escape closes forge and hand before leaving the game") {
-    CHECK_FALSE(escapeLeavesGame(true, true, false));
-    CHECK_FALSE(escapeLeavesGame(true, false, false));
-    CHECK_FALSE(escapeLeavesGame(false, true, false));
-    CHECK(escapeLeavesGame(false, false, false));
-    CHECK(escapeLeavesGame(true, true, true));
+TEST_CASE("escape empties the hand before leaving the game") {
+    CHECK_FALSE(escapeLeavesGame(true, false));
+    CHECK(escapeLeavesGame(false, false));
+    CHECK(escapeLeavesGame(true, true));
+}
+
+TEST_CASE("digit keys pick the first ten slots and shift digits the next six") {
+    CHECK(slotKey(0) == KeyCap{1, false, true});
+    CHECK(slotKey(8) == KeyCap{9, false, true});
+    CHECK(slotKey(9) == KeyCap{0, false, true});
+    CHECK(slotKey(10) == KeyCap{1, true, true});
+    CHECK(slotKey(15) == KeyCap{6, true, true});
+    CHECK_FALSE(slotKey(16).bound);
+    CHECK_FALSE(slotKey(-1).bound);
+    for (int i = 0; i < digitKeys + shiftedSlots; ++i) {
+        const KeyCap key = slotKey(i);
+        CHECK(slotForKey(key.digit, key.shift) == i);
+    }
+    CHECK_FALSE(slotForKey(7, true).has_value());
+    CHECK_FALSE(slotForKey(0, true).has_value());
+    CHECK_FALSE(slotForKey(10, false).has_value());
 }
 
 TEST_CASE("respawn becomes available after the delay") {
@@ -169,6 +184,47 @@ TEST_CASE("clock button is clickable and separate from the respawn button") {
     CHECK_FALSE(buttonHit(clock, respawn.x, respawn.y));
 }
 
+static World shatteredWorld() {
+    World world = newWorld(8, Difficulty::Hard);
+    world.heartShards = 0;
+    return world;
+}
+
+TEST_CASE("a lost world switches to the game over screen") {
+    CHECK(screenFor(Screen::Playing, newWorld(8)) == Screen::Playing);
+    CHECK(screenFor(Screen::Playing, shatteredWorld()) == Screen::GameOver);
+    CHECK(screenFor(Screen::Title, shatteredWorld()) == Screen::Title);
+    CHECK(screenFor(Screen::GameOver, shatteredWorld()) == Screen::GameOver);
+}
+
+TEST_CASE("the game over screen leads home or into a new world") {
+    CHECK(screenAfter(Screen::GameOver, MenuItem::None, false) == Screen::GameOver);
+    CHECK(screenAfter(Screen::GameOver, MenuItem::Home, false) == Screen::Title);
+    CHECK(screenAfter(Screen::GameOver, MenuItem::None, true) == Screen::Title);
+    CHECK(screenAfter(Screen::GameOver, MenuItem::Retry, false) == Screen::Playing);
+    CHECK_FALSE(gameOverChoosable(0.5F));
+    CHECK(gameOverChoosable(2.0F));
+}
+
+TEST_CASE("a lost world is not kept and cannot be continued") {
+    CHECK(keepsSave(newWorld(8)));
+    CHECK_FALSE(keepsSave(shatteredWorld()));
+    CHECK(continueDifficulty(newWorld(8, Difficulty::Easy)) == Difficulty::Easy);
+    CHECK_FALSE(continueDifficulty(shatteredWorld()).has_value());
+    CHECK_FALSE(continueDifficulty(std::nullopt).has_value());
+    const std::optional<World> loaded = deserialize(serialize(shatteredWorld()));
+    REQUIRE(loaded.has_value());
+    CHECK_FALSE(continueDifficulty(loaded).has_value());
+}
+
+TEST_CASE("game over buttons are separate and hit at their centers") {
+    const auto buttons = gameOverButtons(1600, 900);
+    REQUIRE(buttons.size() == 2);
+    CHECK(menuHit(buttons, buttons[0].x, buttons[0].y) == MenuItem::Home);
+    CHECK(menuHit(buttons, buttons[1].x, buttons[1].y) == MenuItem::Retry);
+    CHECK(menuHit(buttons, 800.0F, 450.0F) == MenuItem::None);
+}
+
 TEST_CASE("saves from older versions are treated as no save") {
     std::vector<std::uint8_t> bytes = serialize(newWorld(5, Difficulty::Hard));
     bytes[3] = '1';
@@ -180,5 +236,5 @@ TEST_CASE("a save of a dead mage loads straight into the respawn screen") {
     REQUIRE(loaded.has_value());
     CHECK(playerDead(*loaded));
     CHECK(respawnReady(*loaded));
-    CHECK(escapeLeavesGame(false, true, playerDead(*loaded)));
+    CHECK(escapeLeavesGame(true, playerDead(*loaded)));
 }

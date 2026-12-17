@@ -30,6 +30,7 @@ Camera2D cameraFor(const World& world, const Ui& ui, Vector2 screen);
 
 std::filesystem::path savePath();
 bool saveWorld(const World& world, const std::filesystem::path& path);
+bool persistWorld(const World& world, const std::filesystem::path& path);
 std::optional<World> loadWorld(const std::filesystem::path& path);
 
 World demoWorld(std::uint64_t seed);

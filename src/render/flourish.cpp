@@ -89,6 +89,12 @@ void drawFlourishes(const Flourishes& fx) {
         case FlourishKind::Bounty:
             drawBountyBurst(item);
             break;
+        case FlourishKind::Unlock:
+            drawUnlock(item);
+            break;
+        case FlourishKind::Shatter:
+            drawShatter(item);
+            break;
         }
     }
 }

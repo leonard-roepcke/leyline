@@ -20,6 +20,7 @@ void drawKindIcon(Kind kind, Vector2 center, float size, Color color);
 void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir facing);
 void drawWallIcon(Vector2 center, float size, Color color);
 void drawGlow(Vector2 center, float radius, Color color);
+float orbRadius(LeylineTier tier);
 void drawOrb(Orb orb, Vector2 center, float scale);
 void drawLock(Vector2 center, float size, Color color);
 void drawArrow(Vector2 center, Dir dir, float size, Color color);

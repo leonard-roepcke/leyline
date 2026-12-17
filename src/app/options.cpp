@@ -25,7 +25,8 @@ static MenuItem parseHover(const std::string& name) {
     if (name == "quit") {
         return MenuItem::Quit;
     }
-    return parseDifficulty(name) ? difficultyItem(*parseDifficulty(name)) : MenuItem::None;
+    const std::optional<Difficulty> difficulty = parseDifficulty(name);
+    return difficulty ? difficultyItem(*difficulty) : MenuItem::None;
 }
 
 static int toInt(const char* text) {
@@ -35,14 +36,14 @@ static int toInt(const char* text) {
 static Options parseFlag(Options options, const std::string& arg) {
     if (arg == "--hidden") {
         options.hidden = true;
-    } else if (arg == "--forge") {
-        options.forge = true;
     } else if (arg == "--demo") {
         options.demo = true;
     } else if (arg == "--title") {
         options.title = true;
     } else if (arg == "--dead") {
         options.dead = true;
+    } else if (arg == "--gameover") {
+        options.gameOver = true;
     }
     return options;
 }
@@ -68,6 +69,8 @@ static Options parseValue(Options options, const std::string& arg, const char* v
         options.difficulty = parseDifficulty(value);
     } else if (arg == "--speed") {
         options.speed = toInt(value);
+    } else if (arg == "--hover-slot") {
+        options.hoverSlot = toInt(value);
     } else if (arg == "--hover") {
         options.hover = parseHover(value);
     }
@@ -77,7 +80,7 @@ static Options parseValue(Options options, const std::string& arg, const char* v
 static bool takesValue(const std::string& arg) {
     constexpr const char* names[] = {"--snapshot",   "--ticks", "--seed",       "--frames",
                                      "--zoom",       "--ghost", "--dead-ticks", "--hp",
-                                     "--difficulty", "--hover", "--speed"};
+                                     "--difficulty", "--hover", "--speed",      "--hover-slot"};
     return std::ranges::any_of(names, [&arg](const char* name) { return arg == name; });
 }
 

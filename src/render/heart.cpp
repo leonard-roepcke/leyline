@@ -151,13 +151,6 @@ static void drawSwallow(const Structure& heart, Vector2 core) {
     DrawRing(core, radius - 2.0F * (1.0F - flash), radius, 0, 360, 40, fade(color, 1.0F - flash));
 }
 
-static void drawDemandAbove(const World& world, Vector2 body, float time) {
-    const Vector2 badge{body.x, body.y - 50.0F + std::sin(time * 1.6F) * 2.0F};
-    drawChevron({badge.x, badge.y + 21.0F}, tau / 4.0F, 4.0F, 1.6F,
-                fade(elementColor(world.demand.element), 0.6F));
-    drawDemandBadge(world.demand, badge, 13.0F, time);
-}
-
 void drawHeartAura(const World& world, float time) {
     const std::optional<Tile> tile = heartTile(world);
     if (!tile) {
@@ -187,7 +180,7 @@ void drawHeart(const World& world, Tile tile, const Structure& heart, float time
     drawBody(look, ratio, tile);
     drawSwallow(heart, {body.x, body.y + size * 0.3F});
     drawOrbits(world, center, time, true);
-    drawDemandAbove(world, body, time);
+    drawHeartShards(world, center, time);
 }
 
 static void drawDashedOutline(const std::vector<Vector2>& outline, float time, Color color) {
@@ -227,6 +220,7 @@ void drawHeartGhost(const World& world, float time) {
     DrawRing(center, 36.0F, 39.0F, -90.0F, -90.0F + 360.0F * progress, 64,
              fade(heartGold, 0.6F + 0.4F * shimmer));
     drawGathering(center, progress, time);
+    drawHeartShards(world, center, time);
 }
 
 static Rune runeOf(Element element) {

@@ -15,18 +15,6 @@ static Ui holdSlot(Ui ui, int index) {
         return ui;
     }
     ui.slot = index;
-    if (hotItem(index).kind == Kind::Glyph) {
-        ui.forgeSlot = hotItem(index).slot;
-    }
-    return ui;
-}
-
-static Ui selectSlot(Ui ui, const World& world) {
-    for (int i = 0; i < hotbarSlots; ++i) {
-        if (IsKeyPressed(hotKey(i)) && slotUnlocked(world, i)) {
-            ui = holdSlot(ui, i);
-        }
-    }
     return ui;
 }
 
@@ -34,11 +22,15 @@ static bool shiftDown() {
     return IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 }
 
-static Ui pressEscape(Ui ui) {
-    if (ui.forge) {
-        ui.forge = false;
-    } else {
-        ui.slot.reset();
+static Ui selectSlot(Ui ui, const World& world) {
+    for (int digit = 0; digit < digitKeys; ++digit) {
+        if (!IsKeyPressed(KEY_ZERO + digit) && !IsKeyPressed(KEY_KP_0 + digit)) {
+            continue;
+        }
+        const std::optional<int> slot = slotForKey(digit, shiftDown());
+        if (slot && slotUnlocked(world, *slot)) {
+            ui = holdSlot(ui, *slot);
+        }
     }
     return ui;
 }
@@ -56,14 +48,8 @@ Ui handleKeys(Ui ui, const World& world) {
     if (IsKeyPressed(KEY_R)) {
         ui.dir = shiftDown() ? rotateCcw(ui.dir) : rotateCw(ui.dir);
     }
-    if (IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_E)) {
-        ui.forge = !ui.forge;
-    }
-    if (IsKeyPressed(KEY_X)) {
+    if (IsKeyPressed(KEY_X) || IsKeyPressed(KEY_ESCAPE)) {
         ui.slot.reset();
-    }
-    if (IsKeyPressed(KEY_ESCAPE)) {
-        ui = pressEscape(ui);
     }
     ui.zoom = wheelZoom(ui.zoom);
     return ui;
@@ -103,34 +89,6 @@ static bool overHud(Vector2 screen) {
         mouse, {first.x - 12, first.y - 12, last.x + last.width - first.x + 24, first.height + 24});
 }
 
-static Controls forgeClick(const World& world, Controls controls, Vector2 screen) {
-    const Vector2 mouse = GetMousePosition();
-    Ui& ui = controls.ui;
-    const Recipe& recipe = world.recipes[static_cast<std::size_t>(ui.forgeSlot)];
-    for (int slot = 0; slot < glyphSlots; ++slot) {
-        if (CheckCollisionPointRec(mouse, forgeTab(slot, screen))) {
-            ui.forgeSlot = slot;
-            ui.slot = hotIndex(Kind::Glyph, slot);
-        }
-    }
-    for (int cell = 0; cell < recipeCells; ++cell) {
-        if (CheckCollisionPointRec(mouse, forgeCell(cell, screen))) {
-            controls.input.edits.push_back({ui.forgeSlot, cell, Rune::None});
-        }
-    }
-    const auto empty = std::ranges::find(recipe, Rune::None);
-    for (int i = 0; i < paletteSize && empty != recipe.end(); ++i) {
-        if (CheckCollisionPointRec(mouse, forgePalette(i, screen))) {
-            controls.input.edits.push_back(
-                {ui.forgeSlot, static_cast<int>(empty - recipe.begin()), paletteRune(i)});
-        }
-    }
-    if (!CheckCollisionPointRec(mouse, forgePanel(screen))) {
-        ui.forge = false;
-    }
-    return controls;
-}
-
 static Controls hotbarClick(const World& world, Controls controls, Vector2 screen) {
     for (int i = 0; i < hotbarSlots; ++i) {
         if (CheckCollisionPointRec(GetMousePosition(), hotbarRect(i, screen)) &&
@@ -147,11 +105,8 @@ static Ui pipette(Ui ui, const World& world, Tile tile) {
         ui.slot.reset();
         return ui;
     }
-    ui.slot = hotIndex(structure->kind, structure->slot);
+    ui.slot = hotIndex(structure->kind, structure->tint);
     ui.dir = structure->dir;
-    if (structure->kind == Kind::Glyph) {
-        ui.forgeSlot = structure->slot;
-    }
     return ui;
 }
 
@@ -202,12 +157,8 @@ static Controls removeAction(Controls controls, Tile tile) {
 
 Controls gatherInput(const World& world, Ui ui, Drag drag, const Camera2D& camera, Vector2 screen) {
     Controls controls{Input{}, ui, drag};
-    controls.input.move = ui.forge ? Vec{} : moveVector();
+    controls.input.move = moveVector();
     const bool clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-    if (ui.forge) {
-        controls.drag = Drag{};
-        return clicked ? forgeClick(world, std::move(controls), screen) : controls;
-    }
     if (overHud(screen)) {
         controls.drag = Drag{};
         return clicked ? hotbarClick(world, std::move(controls), screen) : controls;
@@ -222,7 +173,7 @@ Controls gatherInput(const World& world, Ui ui, Drag drag, const Camera2D& camer
 
 std::optional<Ghost> ghostAt(const World& world, const Ui& ui, const Camera2D& camera,
                              Vector2 screen) {
-    if (ui.forge || !ui.slot || overHud(screen) || !slotUnlocked(world, *ui.slot)) {
+    if (!ui.slot || overHud(screen) || !slotUnlocked(world, *ui.slot)) {
         return std::nullopt;
     }
     const HotItem item = hotItem(*ui.slot);

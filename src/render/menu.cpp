@@ -33,20 +33,27 @@ MenuButton respawnButton(float width, float height) {
     return {MenuItem::Continue, width / 2.0F, height / 2.0F + 170.0F * scale, 64.0F * scale};
 }
 
+std::vector<MenuButton> gameOverButtons(float width, float height) {
+    const float scale = std::max(0.6F, titleScale(width, height));
+    const float rowY = height / 2.0F + 230.0F * scale;
+    return {{MenuItem::Home, width / 2.0F - 120.0F * scale, rowY, 48.0F * scale},
+            {MenuItem::Retry, width / 2.0F + 120.0F * scale, rowY, 48.0F * scale}};
+}
+
 MenuButton clockButton(float width, float height) {
     static_cast<void>(height);
     return {MenuItem::None, width - 150.0F, 64.0F, 26.0F};
 }
 
-bool buttonHit(const MenuButton& button, float x, float y) {
-    const float dx = x - button.x;
-    const float dy = y - button.y;
+bool buttonHit(const MenuButton& button, float px, float py) {
+    const float dx = px - button.x;
+    const float dy = py - button.y;
     return dx * dx + dy * dy <= button.radius * button.radius;
 }
 
-MenuItem menuHit(const std::vector<MenuButton>& buttons, float x, float y) {
+MenuItem menuHit(const std::vector<MenuButton>& buttons, float px, float py) {
     const auto found = std::ranges::find_if(
-        buttons, [x, y](const MenuButton& button) { return buttonHit(button, x, y); });
+        buttons, [px, py](const MenuButton& button) { return buttonHit(button, px, py); });
     return found == buttons.end() ? MenuItem::None : found->item;
 }
 
@@ -76,6 +83,25 @@ MenuItem difficultyItem(Difficulty difficulty) {
 
 MenuItem defaultFocus(bool hasSave) {
     return hasSave ? MenuItem::Continue : MenuItem::Normal;
+}
+
+KeyCap slotKey(int index) {
+    if (index < 0 || index >= digitKeys + shiftedSlots) {
+        return {};
+    }
+    const int place = index % digitKeys;
+    return {(place + 1) % digitKeys, index >= digitKeys, true};
+}
+
+std::optional<int> slotForKey(int digit, bool shift) {
+    if (digit < 0 || digit >= digitKeys) {
+        return std::nullopt;
+    }
+    const int place = (digit + digitKeys - 1) % digitKeys;
+    if (!shift) {
+        return place;
+    }
+    return place < shiftedSlots ? std::optional<int>{digitKeys + place} : std::nullopt;
 }
 
 MenuItem stepFocus(MenuItem focus, int step, bool hasSave) {

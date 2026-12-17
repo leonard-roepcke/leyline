@@ -20,7 +20,6 @@ struct Options {
     std::string snapshot;
     int ticks = 300;
     std::uint64_t seed = 0;
-    bool forge = false;
     bool demo = false;
     int frames = 1;
     bool hidden = false;
@@ -30,6 +29,8 @@ struct Options {
     bool dead = false;
     int deadTicks = 150;
     std::optional<float> hp;
+    bool gameOver = false;
+    int hoverSlot = -1;
     std::optional<Difficulty> difficulty;
     MenuItem hover = MenuItem::None;
     int speed = 1;
@@ -51,6 +52,7 @@ struct Game {
     Clock clock;
     float hurt = 0;
     float nova = 10;
+    float overAge = 0;
 };
 
 struct Session {
@@ -65,6 +67,7 @@ struct Session {
 Game startGame(World world);
 Game advanceGame(Game game, Vector2 screen, double dt);
 Game handleSaving(Game game, double dt);
+Game settleGame(Game game, double dt);
 bool leavesGame(const Game& game);
 std::optional<Ghost> liveGhost(const Game& game, Vector2 screen);
 void renderGame(const Game& game, const Bloom& bloom, Vector2 screen, float time,
@@ -74,6 +77,8 @@ void composeGame(const Game& game, const Bloom& bloom, Vector2 screen, float tim
 std::optional<Difficulty> savedDifficulty();
 Session openTitle(Session session);
 Session updateTitle(Session session, Vector2 screen);
+Session beginWorld(Session session, Difficulty difficulty);
+Session updateGameOver(Session session, Vector2 screen, double dt);
 void renderTitle(const Session& session, const Bloom& bloom, const TitleArt& art, Vector2 screen,
                  float time, MenuItem hover);
 

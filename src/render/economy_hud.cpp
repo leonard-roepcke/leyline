@@ -105,7 +105,7 @@ static Vec asVec(Vector2 point) {
 void drawEssenceSparks(const Flourishes& fx, const Camera2D& camera, Vector2 screen) {
     const Vector2 target = essenceIcon(screen);
     for (const Flourish& item : fx.items) {
-        if (item.kind == FlourishKind::Nova) {
+        if (item.kind != FlourishKind::Digest && item.kind != FlourishKind::Bounty) {
             continue;
         }
         const Vector2 origin = GetWorldToScreen2D(toPx(item.pos), camera);
@@ -153,7 +153,6 @@ void drawSlotEconomy(const World& world, Kind kind, Rectangle rect) {
     const bool affordable = canAfford(world, kind);
     if (!affordable) {
         DrawRectangleRounded(rect, 0.25F, 6, fade(panelFill, 0.6F));
-        drawLock({rect.x + 12.0F, rect.y + 13.0F}, 6.0F, fade(poorRed, 0.8F));
     }
     drawCost(costOf(kind), rect, affordable);
 }

@@ -7,11 +7,6 @@ namespace ley {
 static constexpr std::size_t maxChunks = 2048;
 static constexpr int padded = chunkSize + 2;
 
-static Element tierHue(LeylineTier tier) {
-    constexpr Element table[] = {Element::Water, Element::Magma, Element::Lightning};
-    return table[static_cast<int>(tier)];
-}
-
 static int floorDiv(int value, int divisor) {
     return value >= 0 ? value / divisor : (value - divisor + 1) / divisor;
 }
@@ -48,8 +43,7 @@ static Chunk generateChunk(std::uint64_t seed, Tile chunk) {
                 continue;
             }
             result.ley[cellIndex(col, row, chunkSize)] = {
-                tierHue(seededLeylineTier(seed, {origin.col + col, origin.row + row})),
-                Element::Raw};
+                seededLeylineTier(seed, {origin.col + col, origin.row + row})};
         }
     }
     return result;
@@ -99,7 +93,7 @@ LeyCell liveLeyline(const World& world, Tile tile) {
     if (!tier) {
         return {};
     }
-    return {tierHue(*tier), Element::Raw};
+    return {*tier};
 }
 
 LeyCell cachedLeyline(const TerrainCache& cache, const World& world, Tile tile) {

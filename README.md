@@ -1,6 +1,6 @@
 # Leyline
 
-An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs through arcane connectors, and shape them with glyphs you compose from runes. Feed towers and raise walls to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
+An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs through arcane connectors, infuse them with elements, fuse and condense them, and stamp them into essence at mints. Feed towers and raise walls to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
 
 There is no text in the game. Everything is learned by experimenting.
 
@@ -14,11 +14,13 @@ Three shadow buttons start a new world: one shadow is easy, two are normal, thre
 
 ## The Heart
 
-The big golden crystal heart is your life core and the brightest light of your base. It does not eat orbs; it shelters everything around it and is the shadows' first target. You start with a few heart shards (lives): five on easy, three on normal, one on hard. When shadows break the heart it loses a shard, a ghostly outline stays behind and a golden ring fills; after twenty seconds the heart re-forms nearby, half healed. When the last shard breaks, the game is over.
+The big golden crystal heart is your life core and the brightest light of your base. It does not eat orbs; it shelters everything around it and is the shadows' first target. You start with a few heart shards (lives): five on easy, three on normal, one on hard. When shadows break the heart it loses a shard, a ghostly outline stays behind and a golden ring fills; after twenty seconds the heart re-forms nearby, half healed. When the last shard breaks, the game is over. The shards orbit the heart and sit above the health heart in the corner (bright: left, dark: lost).
+
+When the game is over the world freezes and darkens, the last shard falls and breaks, and the shadows' red eyes close in from the edges. A row of moons shows how many waves you survived. The house button returns to the title screen (`Esc`), the circular arrow starts a new world on the same difficulty (`Enter`). A lost world is deleted, so the title screen offers no Continue for it.
 
 ## Leylines
 
-Leylines come in three tiers. Blue lines are common, red lines are rarer and lie further out (one end of the first leyline is always red), and gold lines are very rare and far away. A well on a leyline makes raw mana orbs of its tier: red orbs are three times as strong as blue, gold three times as strong as red. Higher tier wells are a little slower. Towers standing on a leyline slowly make their own ammunition of that tier.
+Leylines come in three tiers. Blue lines are common and calm, red lines throb with heat and embers, gold lines shimmer and sparkle (the minimap shows the same colours). Red lines are rarer and lie further out (one end of the first leyline is always red), and gold lines are very rare and far away. A well on a leyline makes raw mana orbs of its tier: red orbs are three times as strong as blue, gold three times as strong as red. Higher tier wells are a little slower. Towers standing on a leyline slowly make their own ammunition of that tier.
 
 ## Essence, mints and research
 
@@ -27,6 +29,19 @@ Essence is the only currency. It comes from **mints**: a mint swallows one orb p
 **Labs** research new buildings. The heart's request (an element and a tier, for example ten red raw orbs or ten blue steam orbs) is shown on the lab; every lab helps. Each finished research unlocks the next buildings, heals the heart and widens its light.
 
 Processing is slow on purpose: one well feeds many processors, so big factories split one stream into many parallel machines.
+
+Orbs show their tier: blue orbs are small with a thin blue rim, red orbs are bigger with a red ring, gold orbs are the biggest with a gold ring and a sparkle; the element colour is inside.
+
+## Buildings at a glance
+
+- **Mint**: a gold coin altar under a press. Orbs wait at its rim, drop onto the coin, the press stamps and gold essence crystals pop out and fly to the counter.
+- **Lab**: an observatory with a spinning astrolabe. The research request floats above it (element, tier ring and a progress ring); each accepted orb shoots up into the badge. A finished research bursts and the icons of the newly unlocked buildings rise from the lab.
+- **Infuser**: a cauldron ring in its element's colour with the element's rune: fire flickers with flame tongues, water ripples, earth grinds stone teeth, air whirls. A plain orb sits in the middle and fills with the colour while the element swirls in.
+- **Combiner**: two funnels merge into one chamber; each funnel glows in the colour of the orb waiting in it, the pair spins together and leaves as the compound with a flash.
+- **Condenser**: three slots around a press; when they are full the clamps squeeze and one bigger, brighter orb of the next tier pops out.
+- **Pylon**: a slender obelisk with a floating crystal that lights the ground around it.
+
+A blueprint of the first chain (well, connectors, mint) is drawn as pulsing dashed ghosts with arrows showing the flow until it is built; the next piece to place has a bouncing marker.
 
 | Structure | Cost | Research | Role |
 | --- | --- | --- | --- |
@@ -59,20 +74,22 @@ The heart gem next to the hotbar and the arc around the mage show health; the sc
 | Input | Action |
 | --- | --- |
 | `WASD` / arrows | Walk |
-| `1`–`9`, `0` / click hotbar | Take path, well, the four infusers, combiner, condenser, mint, lab into your hand; the remaining slots are clicked (again: empty hand) |
+| `1`–`9`, `0` / click hotbar | Take connector, well, the four infusers, combiner, condenser, mint, lab into your hand (again: empty hand) |
+| `Shift+1`–`Shift+6` | Take tower, beacon, wall, pylon, grower, portal into your hand |
 | Left mouse | Place what is in your hand |
 | Left mouse (drag) | Draw a line of connectors or walls that follow the drag, corners included |
 | Right mouse (hold / drag) | Remove |
-| `Q` | Pipette: pick the structure under the cursor, with its direction and glyph |
-| `X` / `Esc` | Empty your hand (`Esc` closes the forge first, then empties the hand, then saves and returns to the title screen) |
+| `Q` | Pipette: pick the structure under the cursor, with its direction (and element for infusers) |
+| `X` / `Esc` | Empty your hand (`Esc` with an empty hand saves and returns to the title screen) |
 | `R` / `Shift+R` | Rotate clockwise / counter-clockwise |
-| `E` / `Tab` | Open or close the rune forge |
 | Mouse wheel | Zoom |
-| `Space` / click the clock icon | Pause / resume (clicking cycles pause, 1x, 2x, 4x); building, the forge and the camera still work while paused |
+| `Space` / click the clock icon | Pause / resume (clicking cycles pause, 1x, 2x, 4x); building and the camera still work while paused |
 | `+` / `-` | Speed up / slow down time (1x, 2x, 4x) |
 | `F` | Toggle between 1x and 4x speed |
 | `Enter` / click the flame | Respawn when the ring is full |
 | `F5` / `F9` | Save / load (autosaves every minute, on exit and when returning to the title) |
+
+Each hotbar slot shows its key as a small keycap in its corner; hovering a slot shows a bigger keycap and the cost.
 
 On the title screen: click a button, or pick with `1`–`3` / arrow keys and confirm with `Enter`.
 
@@ -93,7 +110,7 @@ ctest --test-dir build
 
 Linux needs the X11/GL dev packages (`libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev`).
 
-Headless screenshot of a demo base: `./build/leyline --snapshot out.png --demo --ticks 420 [--forge] [--seed N] [--frames N] [--zoom F] [--ghost SLOT] [--hp F] [--dead] [--dead-ticks N] [--speed 0|1|2|4]` (`--frames` also logs the average frame time; `--dead` shows the respawn screen). Title screen: `./build/leyline --snapshot title.png --title [--hover easy|normal|hard|continue|quit]`.
+Headless screenshot of a demo base (`docs/screenshot.png` is `--demo --seed 3 --ticks 420 --zoom 1.5`): `./build/leyline --snapshot out.png --demo --ticks 420 [--seed N] [--frames N] [--zoom F] [--ghost SLOT] [--hover-slot SLOT] [--hp F] [--dead] [--dead-ticks N] [--gameover] [--speed 0|1|2|4]` (`--frames` also logs the average frame time; `--dead` shows the respawn screen, `--gameover` the game over screen, `--hover-slot` the hotbar tooltip). Title screen: `./build/leyline --snapshot title.png --title [--hover easy|normal|hard|continue|quit]`.
 
 `--difficulty easy|normal|hard` skips the title screen and starts a new world (also for `--hidden` smoke tests).
 

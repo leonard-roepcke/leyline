@@ -145,3 +145,63 @@ TEST_CASE("baked leyline cells match the live leyline rules") {
     CHECK(tally.mismatches == 0);
     CHECK(tally.leylines > 0);
 }
+
+TEST_CASE("research and heart shattering spawn their own flourishes") {
+    const std::vector<Event> events{{EventKind::Researched, {2, 2}, Element::Fire, 3},
+                                    {EventKind::HeartShattered, {0, 0}, Element::Raw, 1}};
+    const Flourishes fx = spawnFlourishes({}, events);
+    REQUIRE(fx.items.size() == 2);
+    CHECK(fx.items[0].kind == FlourishKind::Unlock);
+    CHECK(fx.items[0].value == 3);
+    CHECK(fx.items[1].kind == FlourishKind::Shatter);
+}
+
+TEST_CASE("a shattering heart shakes the screen and the shake fades") {
+    CHECK(shakeStrength({}) == 0.0F);
+    Flourishes fx = spawnFlourishes({}, {{EventKind::HeartShattered, {0, 0}, Element::Raw, 0}});
+    const float fresh = shakeStrength(fx);
+    CHECK(fresh > 10.0F);
+    fx = ageFlourishes(std::move(fx), 0.4F);
+    CHECK(shakeStrength(fx) < fresh);
+    CHECK(shakeStrength(fx) > 0.0F);
+    fx = ageFlourishes(std::move(fx), 0.6F);
+    CHECK(shakeStrength(fx) == 0.0F);
+}
+
+TEST_CASE("machine cycles report progress, work and starvation") {
+    Structure infuser;
+    infuser.kind = Kind::Infuser;
+    CHECK(machineCycle(infuser).starved);
+    CHECK_FALSE(machineCycle(infuser).working);
+    infuser.inputs.push_back({Element::Raw, 4});
+    CHECK_FALSE(machineCycle(infuser).starved);
+    infuser.timer = infuserTicks;
+    CHECK(machineCycle(infuser).working);
+    CHECK(machineCycle(infuser).progress == doctest::Approx(0.0F));
+    infuser.timer = infuserTicks / 2;
+    CHECK(machineCycle(infuser).progress == doctest::Approx(0.5F));
+}
+
+TEST_CASE("the mint press stamps at the start of a cycle and the flash fades") {
+    CHECK(stampLift(0.0F) == 0.0F);
+    CHECK(stampLift(1.0F) == 1.0F);
+    CHECK(stampLift(0.2F) < stampLift(0.3F));
+    CHECK(burstAmount(0.0F) == doctest::Approx(1.0F));
+    CHECK(burstAmount(0.1F) < 1.0F);
+    CHECK(burstAmount(0.5F) == 0.0F);
+}
+
+TEST_CASE("heart shards stay within the difficulty's maximum") {
+    World world = newWorld(4, Difficulty::Easy);
+    CHECK(filledShards(world) == maxHeartShards(Difficulty::Easy));
+    world.heartShards = -2;
+    CHECK(filledShards(world) == 0);
+    world.heartShards = 99;
+    CHECK(filledShards(world) == maxHeartShards(Difficulty::Easy));
+}
+
+TEST_CASE("the game over fade completes") {
+    CHECK(gameOverProgress(0.0F) == 0.0F);
+    CHECK(gameOverProgress(1.5F) == doctest::Approx(0.5F));
+    CHECK(gameOverProgress(10.0F) == 1.0F);
+}

@@ -1,6 +1,7 @@
 #include "render/structures.hpp"
 
 #include "render/heart.hpp"
+#include "render/machines.hpp"
 #include "render/palette.hpp"
 #include "render/scene.hpp"
 
@@ -15,13 +16,6 @@ static void drawHealth(const Structure& structure, Vector2 center) {
     }
     DrawRectangleRec({center.x - 12, center.y + 14, 24, 3}, fade(BLACK, 0.7F));
     DrawRectangleRec({center.x - 12, center.y + 14, 24 * ratio, 3}, shadowRed);
-}
-
-static void drawPlaceholder(const Structure& structure, Vector2 center) {
-    const Color tint =
-        structure.kind == Kind::Infuser ? elementColor(structure.tint) : kindColor(structure.kind);
-    DrawCircleV(center, 13.0F, fade(BLACK, 0.55F));
-    drawKindIcon(structure.kind, center, 11.0F, tint);
 }
 
 void drawStructure(const World& world, Tile tile, const Structure& structure, float time) {
@@ -55,12 +49,22 @@ void drawStructure(const World& world, Tile tile, const Structure& structure, fl
         drawHeart(world, tile, structure, time);
         return;
     case Kind::Mint:
+        drawMint(structure, center, time);
+        break;
     case Kind::Lab:
+        drawLab(world, structure, center, time);
+        break;
     case Kind::Condenser:
+        drawCondenser(structure, center, time);
+        break;
     case Kind::Infuser:
+        drawInfuser(structure, center, time);
+        break;
     case Kind::Combiner:
+        drawCombiner(structure, center, time);
+        break;
     case Kind::Pylon:
-        drawPlaceholder(structure, center);
+        drawPylon(center, time);
         break;
     }
     drawHealth(structure, center);

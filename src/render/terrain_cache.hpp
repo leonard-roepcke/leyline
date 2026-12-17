@@ -11,8 +11,7 @@ inline constexpr int chunkSize = 32;
 inline constexpr int chunkCells = chunkSize * chunkSize;
 
 struct LeyCell {
-    Element element = Element::Raw;
-    Element partner = Element::Raw;
+    LeylineTier tier = LeylineTier::Blue;
     bool operator==(const LeyCell&) const = default;
 };
 
