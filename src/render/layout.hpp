@@ -8,11 +8,12 @@
 
 namespace ley {
 
-inline constexpr int hotbarSlots = 10;
+inline constexpr int hotbarSlots = 16;
 
 struct HotItem {
     Kind kind;
     int slot;
+    Element element = Element::Raw;
 };
 
 HotItem hotItem(int index);

@@ -7,7 +7,7 @@
 namespace ley {
 
 int costOf(Kind kind) {
-    constexpr int table[] = {1, 20, 25, 35, 45, 60, 120, 3, 0};
+    constexpr int table[] = {1, 20, 25, 35, 45, 60, 120, 3, 0, 40, 50, 70, 25, 45, 15};
     return table[static_cast<int>(kind)];
 }
 
@@ -17,20 +17,35 @@ int refundOf(Kind kind) {
 
 int unlockLevel(Kind kind) {
     switch (kind) {
-    case Kind::Grower:
+    case Kind::Condenser:
+    case Kind::Pylon:
         return 2;
-    case Kind::Portal:
+    case Kind::Combiner:
+    case Kind::Grower:
         return 3;
+    case Kind::Portal:
+        return 4;
     default:
         return 1;
     }
+}
+
+std::vector<Kind> unlockedAt(int level) {
+    std::vector<Kind> kinds;
+    for (int i = 0; i < structureKindCount; ++i) {
+        const auto kind = static_cast<Kind>(i);
+        if (kind != Kind::Heart && kind != Kind::Glyph && unlockLevel(kind) == level) {
+            kinds.push_back(kind);
+        }
+    }
+    return kinds;
 }
 
 bool kindAvailable(const World& world, Kind kind) {
     if (kind == Kind::Heart || !world.knowledge.kinds[static_cast<int>(kind)]) {
         return false;
     }
-    return world.heartLevel >= unlockLevel(kind);
+    return world.researchLevel >= unlockLevel(kind);
 }
 
 int placementCost(const World& world, const Placement& placement) {
@@ -44,76 +59,127 @@ bool canAfford(const World& world, Kind kind) {
     return world.essence >= costOf(kind);
 }
 
-static int tierValue(Element element) {
-    switch (element) {
-    case Element::Raw:
-        return 1;
-    case Element::Fire:
-    case Element::Water:
-    case Element::Earth:
-    case Element::Air:
-        return 2;
-    default:
-        return 5;
+std::vector<BuildOption> buildOptions(const World& world) {
+    using enum Element;
+    const std::pair<Kind, Element> order[] = {
+        {Kind::Path, Raw},      {Kind::Well, Raw},    {Kind::Infuser, Fire}, {Kind::Infuser, Water},
+        {Kind::Infuser, Earth}, {Kind::Infuser, Air}, {Kind::Combiner, Raw}, {Kind::Condenser, Raw},
+        {Kind::Mint, Raw},      {Kind::Lab, Raw},     {Kind::Tower, Raw},    {Kind::Beacon, Raw},
+        {Kind::Wall, Raw},      {Kind::Pylon, Raw},   {Kind::Grower, Raw},   {Kind::Portal, Raw}};
+    std::vector<BuildOption> options;
+    for (const auto& [kind, element] : order) {
+        options.push_back({kind, element, kindAvailable(world, kind), costOf(kind)});
     }
+    return options;
+}
+
+static int elementFactor(Element element) {
+    if (element == Element::Raw) {
+        return 1;
+    }
+    return isCompound(element) ? 5 : 2;
+}
+
+static int tierWorth(LeylineTier tier) {
+    constexpr int table[] = {1, 4, 16};
+    return table[static_cast<int>(tier)];
+}
+
+int mintValue(const Orb& orb) {
+    return elementFactor(orb.element) * tierWorth(orbTier(orb));
 }
 
 int orbValue(const Orb& orb) {
-    return tierValue(orb.element) * std::max(orb.power, 0) / 4;
+    return mintValue(orb);
 }
 
-int deliveryValue(const World& world, const Orb& orb) {
-    const int multiplier = orb.element == world.demand.element ? 2 : 1;
-    return orbValue(orb) * multiplier;
+bool meetsDemand(const Demand& demand, const Orb& orb) {
+    return orb.element == demand.element &&
+           static_cast<int>(orbTier(orb)) >= static_cast<int>(demand.tier);
 }
 
-int demandCredit(const Orb& orb) {
-    return std::max(1, orb.power / 4);
+int demandCredit(const Demand& demand, const Orb& orb) {
+    if (!meetsDemand(demand, orb)) {
+        return 0;
+    }
+    return tierWorth(orbTier(orb)) / tierWorth(demand.tier);
 }
 
-static Element demandElement(std::uint64_t seed, int level) {
+static Demand lateDemand(std::uint64_t seed, int level) {
     using enum Element;
-    const bool fireFirst = hashOf(seed, 0, 0, 61) % 2U == 0U;
-    if (level <= 2) {
-        return (level == 1) == fireFirst ? Fire : Water;
-    }
-    if (level == 3) {
-        return Steam;
-    }
-    constexpr Element bases[] = {Earth, Air, Fire, Water};
-    constexpr Element compounds[] = {Magma, Life, Lightning, Crystal, Ice, Steam};
+    constexpr Element bases[] = {Fire, Water, Earth, Air};
+    constexpr Element compounds[] = {Steam, Magma, Lightning, Life, Ice, Crystal};
     const std::uint64_t pick = hashOf(seed, level, 0, 62);
-    if (level == 4) {
-        return bases[pick % 2U];
+    const int needed = std::min(10 + 4 * (level - 7), 60);
+    if (level % 2 == 1) {
+        const LeylineTier tier = level % 4 == 1 ? LeylineTier::Gold : LeylineTier::Red;
+        return {compounds[pick % 6U], tier, needed / 2 + 2, 0};
     }
-    return level % 2 == 0 ? bases[pick % 4U] : compounds[pick % 6U];
-}
-
-static bool compound(Element element) {
-    return static_cast<int>(element) >= static_cast<int>(Element::Steam);
+    return {bases[pick % 4U], LeylineTier::Gold, needed / 2 + 2, 0};
 }
 
 Demand demandFor(std::uint64_t seed, int level) {
-    const Element element = demandElement(seed, level);
-    constexpr int early[] = {20, 30, 24};
-    if (level <= 3) {
-        return {element, early[std::max(level, 1) - 1], 0};
+    using enum Element;
+    const bool fireFirst = hashOf(seed, 0, 0, 61) % 2U == 0U;
+    const bool earthFirst = hashOf(seed, 0, 0, 63) % 2U == 0U;
+    switch (std::max(level, 1)) {
+    case 1:
+        return {Raw, LeylineTier::Blue, 15, 0};
+    case 2:
+        return {fireFirst ? Fire : Water, LeylineTier::Blue, 15, 0};
+    case 3:
+        return {Raw, LeylineTier::Red, 10, 0};
+    case 4:
+        return {Steam, LeylineTier::Blue, 10, 0};
+    case 5:
+        return {earthFirst ? Earth : Air, LeylineTier::Red, 12, 0};
+    case 6:
+        return {Raw, LeylineTier::Gold, 6, 0};
+    default:
+        return lateDemand(seed, level);
     }
-    const int base = std::min(20 + 10 * (level - 1), 200);
-    return {element, compound(element) ? base * 7 / 10 : base, 0};
-}
-
-int levelBonus(int level) {
-    return 25 * level;
 }
 
 int killBounty(CreatureKind kind, int wave) {
     const int scale = kind == CreatureKind::Brute ? 3 : 1;
-    return scale * (2 + std::max(wave, 0) / 3);
+    return scale * (1 + std::max(wave, 0) / 4);
 }
 
-int digestTicks(int level) {
-    return std::max(15, 90 - 8 * (level - 1));
+int digestTicks(Kind kind) {
+    switch (kind) {
+    case Kind::Mint:
+        return mintTicks;
+    case Kind::Lab:
+        return labTicks;
+    case Kind::Infuser:
+        return infuserTicks;
+    case Kind::Combiner:
+        return combinerTicks;
+    case Kind::Condenser:
+        return condenserTicks;
+    default:
+        return 1;
+    }
+}
+
+int maxHeartShards(Difficulty difficulty) {
+    switch (difficulty) {
+    case Difficulty::Easy:
+        return 5;
+    case Difficulty::Hard:
+        return 1;
+    default:
+        return 3;
+    }
+}
+
+bool gameOver(const World& world) {
+    return world.heartShards <= 0;
+}
+
+int mintCount(const World& world) {
+    return static_cast<int>(std::ranges::count_if(
+        world.structures, [](const auto& entry) { return entry.second.kind == Kind::Mint; }));
 }
 
 std::optional<Tile> heartTile(const World& world) {
@@ -125,7 +191,7 @@ std::optional<Tile> heartTile(const World& world) {
 }
 
 float heartRadius(int level) {
-    return std::min(14.0F, 6.5F + static_cast<float>(level - 1));
+    return std::min(20.0F, 10.0F + 1.5F * static_cast<float>(level - 1));
 }
 
 std::vector<LightSource> sanctuarySources(const World& world) {
@@ -135,7 +201,7 @@ std::vector<LightSource> sanctuarySources(const World& world) {
             sources.push_back({tileCenter(tile), beaconRadius(structure.energy)});
         }
         if (structure.kind == Kind::Heart) {
-            sources.push_back({tileCenter(tile), heartRadius(world.heartLevel)});
+            sources.push_back({tileCenter(tile), heartRadius(world.researchLevel)});
         }
     }
     return sources;

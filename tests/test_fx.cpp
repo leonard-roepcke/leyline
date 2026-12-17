@@ -104,10 +104,10 @@ TEST_CASE("heart progress values stay in range") {
     CHECK(reformProgress(0) == 0.0F);
     CHECK(reformProgress(heartReformTicks / 2) == doctest::Approx(0.5F));
     CHECK(reformProgress(heartReformTicks * 3) == 1.0F);
-    CHECK(demandProgress({Element::Fire, 20, 5}) == doctest::Approx(0.25F));
-    CHECK(demandProgress({Element::Fire, 0, 5}) == 0.0F);
-    CHECK(digestProgress(digestTicks(1), 1) == 0.0F);
-    CHECK(digestProgress(0, 1) == 1.0F);
+    CHECK(demandProgress({Element::Fire, LeylineTier::Blue, 20, 5}) == doctest::Approx(0.25F));
+    CHECK(demandProgress({Element::Fire, LeylineTier::Blue, 0, 5}) == 0.0F);
+    CHECK(digestProgress(digestTicks(Kind::Mint), Kind::Mint) == 0.0F);
+    CHECK(digestProgress(0, Kind::Mint) == 1.0F);
 }
 
 TEST_CASE("compound elements split into their two base parts") {
@@ -125,7 +125,6 @@ TEST_CASE("compound elements split into their two base parts") {
 struct BakeTally {
     int mismatches = 0;
     int leylines = 0;
-    int nodes = 0;
 };
 
 static BakeTally tallyBake(const World& world, const TerrainCache& cache, int reach) {
@@ -135,7 +134,6 @@ static BakeTally tallyBake(const World& world, const TerrainCache& cache, int re
         const LeyCell cached = cachedLeyline(cache, world, tile);
         tally.mismatches += cached == liveLeyline(world, tile) ? 0 : 1;
         tally.leylines += terrainAt(world, tile) == Terrain::Leyline ? 1 : 0;
-        tally.nodes += cached.partner != Element::Raw ? 1 : 0;
     }
     return tally;
 }
@@ -146,5 +144,4 @@ TEST_CASE("baked leyline cells match the live leyline rules") {
     const BakeTally tally = tallyBake(world, cache, 40);
     CHECK(tally.mismatches == 0);
     CHECK(tally.leylines > 0);
-    CHECK(tally.nodes > 0);
 }

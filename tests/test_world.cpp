@@ -23,7 +23,7 @@ static World testWorld() {
     world.structures.clear();
     world.heartTimer = -1000000;
     world.essence = 100000;
-    world.heartLevel = 9;
+    world.researchLevel = 9;
     return world;
 }
 
@@ -86,8 +86,7 @@ TEST_CASE("glyph applies its recipe") {
     bool sawFire = false;
     for (const MovingOrb& moving : world.orbs) {
         if (moving.tile.col >= 3) {
-            const Element vein = leylineElement(world, {0, 0}).value_or(Element::Raw);
-            CHECK(moving.orb == Orb{react(vein, Element::Fire), 2});
+            CHECK(moving.orb == Orb{Element::Fire, wellOrb(world, {0, 0}).power / 2});
             sawFire = true;
         }
     }

@@ -37,78 +37,86 @@ Terrain baseTerrain(std::uint64_t seed, Tile tile) {
     return ancientLeyline(tile) || crossing ? Terrain::Leyline : Terrain::Ground;
 }
 
-static constexpr Element baseElements[] = {Element::Fire, Element::Water, Element::Earth,
-                                           Element::Air};
 static constexpr int veinCell = 36;
 
-static Element ancientElement(std::uint64_t seed, Tile tile) {
-    const bool flipped = hashOf(seed, 0, 0, 31) % 2U == 1U;
-    const bool west = tile.col < 0;
-    return west != flipped ? Element::Fire : Element::Water;
+static Vec cellSeed(std::uint64_t seed, int col, int row) {
+    return {(static_cast<float>(col) + unitHash(seed, col, row, 41)) * static_cast<float>(veinCell),
+            (static_cast<float>(row) + unitHash(seed, col, row, 42)) *
+                static_cast<float>(veinCell)};
 }
 
-static Element veinElement(std::uint64_t seed, Tile tile) {
+static LeylineTier cellTier(std::uint64_t seed, int col, int row) {
+    const Vec point = cellSeed(seed, col, row);
+    const float reach = std::hypot(point.px, point.py);
+    const std::uint64_t pick = hashOf(seed, col, row, 43) % 100U;
+    if (reach > 100.0F && pick < 20U) {
+        return LeylineTier::Gold;
+    }
+    const bool homeCell = col == 0 && row == 0;
+    return homeCell || pick < 30U ? LeylineTier::Red : LeylineTier::Blue;
+}
+
+LeylineTier seededLeylineTier(std::uint64_t seed, Tile tile) {
+    if (ancientLeyline(tile)) {
+        const bool east = hashOf(seed, 0, 0, 31) % 2U == 0U;
+        const bool redEnd = east ? tile.col >= 5 : tile.col <= -5;
+        return redEnd ? LeylineTier::Red : LeylineTier::Blue;
+    }
     const int cellCol = floorDiv(tile.col, veinCell);
     const int cellRow = floorDiv(tile.row, veinCell);
-    Element best = Element::Fire;
+    LeylineTier best = LeylineTier::Blue;
     float bestDist = 1e9F;
-    for (int dRow = -1; dRow <= 1; ++dRow) {
-        for (int dCol = -1; dCol <= 1; ++dCol) {
-            const int col = cellCol + dCol;
-            const int row = cellRow + dRow;
-            const float seedCol = (static_cast<float>(col) + unitHash(seed, col, row, 41)) *
-                                  static_cast<float>(veinCell);
-            const float seedRow = (static_cast<float>(row) + unitHash(seed, col, row, 42)) *
-                                  static_cast<float>(veinCell);
-            const float dist = std::hypot(seedCol - static_cast<float>(tile.col),
-                                          seedRow - static_cast<float>(tile.row));
-            if (dist < bestDist) {
-                bestDist = dist;
-                best = baseElements[hashOf(seed, col, row, 43) % 4U];
-            }
+    for (int i = 0; i < 9; ++i) {
+        const int col = cellCol + i % 3 - 1;
+        const int row = cellRow + i / 3 - 1;
+        const float dist = distance(cellSeed(seed, col, row), tileCenter(tile));
+        if (dist < bestDist) {
+            bestDist = dist;
+            best = cellTier(seed, col, row);
         }
     }
     return best;
 }
 
-Element seededLeylineElement(std::uint64_t seed, Tile tile) {
-    return ancientLeyline(tile) ? ancientElement(seed, tile) : veinElement(seed, tile);
-}
-
-std::optional<Element> leylineElement(const World& world, Tile tile) {
+std::optional<LeylineTier> leylineTier(const World& world, Tile tile) {
     if (terrainAt(world, tile) != Terrain::Leyline) {
         return std::nullopt;
     }
-    return seededLeylineElement(world.seed, tile);
+    return seededLeylineTier(world.seed, tile);
 }
 
-std::optional<Element> nodePartner(const World& world, Tile tile) {
-    const std::optional<Element> own = leylineElement(world, tile);
-    if (!own) {
-        return std::nullopt;
+int tierPower(LeylineTier tier) {
+    constexpr int table[] = {4, 12, 36};
+    return table[static_cast<int>(tier)];
+}
+
+LeylineTier orbTier(const Orb& orb) {
+    if (orb.power >= tierPower(LeylineTier::Gold)) {
+        return LeylineTier::Gold;
     }
-    for (int i = 0; i < 9; ++i) {
-        const Tile near{tile.col + i % 3 - 1, tile.row + i / 3 - 1};
-        const std::optional<Element> other = leylineElement(world, near);
-        if (other && *other != *own) {
-            return other;
-        }
-    }
-    return std::nullopt;
+    return orb.power >= tierPower(LeylineTier::Red) ? LeylineTier::Red : LeylineTier::Blue;
 }
 
-bool leylineNode(const World& world, Tile tile) {
-    return nodePartner(world, tile).has_value();
-}
-
-Element wellElement(const World& world, Tile tile, int produced) {
-    const Element own = leylineElement(world, tile).value_or(Element::Raw);
-    const std::optional<Element> partner = nodePartner(world, tile);
-    return partner && produced % 2 == 1 ? *partner : own;
+Element wellElement(const World&, Tile, int) {
+    return Element::Raw;
 }
 
 int wellPeriodAt(const World& world, Tile tile) {
-    return leylineNode(world, tile) ? nodeWellPeriod : wellPeriod;
+    constexpr int table[] = {wellPeriod, wellPeriod * 3 / 2, wellPeriod * 2};
+    return table[static_cast<int>(leylineTier(world, tile).value_or(LeylineTier::Blue))];
+}
+
+Orb wellOrb(const World& world, Tile tile) {
+    return {Element::Raw, tierPower(leylineTier(world, tile).value_or(LeylineTier::Blue))};
+}
+
+bool isBaseElement(Element element) {
+    using enum Element;
+    return element == Fire || element == Water || element == Earth || element == Air;
+}
+
+bool isCompound(Element element) {
+    return static_cast<int>(element) >= static_cast<int>(Element::Steam);
 }
 
 Terrain terrainAt(const World& world, Tile tile) {
@@ -156,25 +164,29 @@ const Structure* structureAt(const World& world, Tile tile) {
 }
 
 float structureMaxHp(Kind kind) {
-    constexpr float table[] = {20, 60, 50, 80, 120, 50, 100, 360, 400};
+    constexpr float table[] = {20, 60, 50, 80, 120, 50, 100, 360, 800, 90, 120, 90, 70, 80, 40};
     return table[static_cast<int>(kind)];
 }
 
 float beaconRadius(float energy) {
-    return 3.0F + std::min(11.0F, std::sqrt(std::max(energy, 0.0F)) * 0.7F);
+    return 4.5F + std::min(16.0F, std::sqrt(std::max(energy, 0.0F)) * 1.05F);
 }
 
 static float sourceRadius(const World& world, const Structure& structure) {
     switch (structure.kind) {
     case Kind::Heart:
-        return heartRadius(world.heartLevel);
+        return heartRadius(world.researchLevel);
     case Kind::Beacon:
         return beaconRadius(structure.energy);
+    case Kind::Pylon:
+        return pylonRadius;
     case Kind::Well:
     case Kind::Tower:
-        return 2.2F;
+    case Kind::Mint:
+    case Kind::Lab:
+        return 3.3F;
     case Kind::Portal:
-        return 2.5F;
+        return 3.5F;
     default:
         return 0.0F;
     }
@@ -187,7 +199,7 @@ static float falloff(float radius, float dist) {
 std::vector<LightSource> lightSources(const World& world) {
     std::vector<LightSource> sources;
     if (!playerDead(world)) {
-        sources.push_back({world.player, 4.5F});
+        sources.push_back({world.player, 6.5F});
     }
     for (const auto& [tile, structure] : world.structures) {
         const float radius = sourceRadius(world, structure);
@@ -225,6 +237,9 @@ bool canPlace(const World& world, const Placement& placement) {
     if (placement.kind == Kind::Well && terrain != Terrain::Leyline) {
         return false;
     }
+    if (placement.kind == Kind::Infuser && !isBaseElement(placement.element)) {
+        return false;
+    }
     if (placement.kind == Kind::Wall && tileAt(world.player) == placement.tile) {
         return false;
     }
@@ -238,11 +253,11 @@ bool canPlace(const World& world, const Placement& placement) {
 Rules rulesFor(Difficulty difficulty) {
     switch (difficulty) {
     case Difficulty::Easy:
-        return {0.7F, 0.7F, 0.6F, 0.85F, 3 * 60 * ticksPerSecond, 75 * ticksPerSecond};
+        return {0.6F, 0.6F, 0.5F, 0.85F, 4 * 60 * ticksPerSecond, 90 * ticksPerSecond, 8, 10, 0.8F};
     case Difficulty::Hard:
-        return {1.4F, 1.4F, 1.5F, 1.15F, 90 * ticksPerSecond, 45 * ticksPerSecond};
+        return {1.25F, 1.4F, 1.4F, 1.2F, 120 * ticksPerSecond, 40 * ticksPerSecond, 3, 4, 1.25F};
     default:
-        return {1.0F, 1.0F, 1.0F, 1.0F, firstPulse, pulsePeriod};
+        return {1.0F, 1.0F, 1.0F, 1.0F, firstPulse, pulsePeriod, 4, 6, 1.0F};
     }
 }
 
@@ -273,27 +288,25 @@ Vec spawnPosition(std::uint64_t seed) {
     return tileCenter(spawn.value_or(Tile{0, 0}));
 }
 
-static bool touchesLeyline(std::uint64_t seed, Tile tile, std::optional<Element> element) {
-    return std::ranges::any_of(allDirs, [&](Dir dir) {
-        const Tile near = neighbor(tile, dir);
-        if (baseTerrain(seed, near) != Terrain::Leyline) {
-            return false;
+static bool nearLeyline(std::uint64_t seed, Tile tile) {
+    for (int i = 0; i < 25; ++i) {
+        const Tile near{tile.col + i % 5 - 2, tile.row + i / 5 - 2};
+        if (baseTerrain(seed, near) == Terrain::Leyline) {
+            return true;
         }
-        return !element || seededLeylineElement(seed, near) == *element;
-    });
+    }
+    return false;
 }
 
-static Tile heartSite(std::uint64_t seed, Tile spawn, Element element) {
-    const auto site = [seed, spawn](std::optional<Element> wanted) {
-        return searchRings(spawn, 14, [&](Tile tile) {
-            return tile != spawn && baseTerrain(seed, tile) == Terrain::Ground &&
-                   touchesLeyline(seed, tile, wanted);
-        });
-    };
+static Tile heartSite(std::uint64_t seed, Tile spawn) {
+    const auto site = searchRings(spawn, 14, [seed, spawn](Tile tile) {
+        return tile != spawn && baseTerrain(seed, tile) == Terrain::Ground &&
+               nearLeyline(seed, tile);
+    });
     const auto fallback = searchRings(spawn, 14, [seed, spawn](Tile tile) {
         return tile != spawn && baseTerrain(seed, tile) == Terrain::Ground;
     });
-    return site(element).value_or(site(std::nullopt).value_or(fallback.value_or(spawn)));
+    return site.value_or(fallback.value_or(spawn));
 }
 
 World newWorld(std::uint64_t seed, Difficulty difficulty) {
@@ -304,14 +317,16 @@ World newWorld(std::uint64_t seed, Difficulty difficulty) {
     for (const Rune rune : {Rune::Fire, Rune::Earth, Rune::Split}) {
         world.knowledge.runes[static_cast<int>(rune)] = true;
     }
-    for (const Kind kind : {Kind::Path, Kind::Well, Kind::Glyph, Kind::Tower, Kind::Beacon,
-                            Kind::Grower, Kind::Wall}) {
+    for (const Kind kind :
+         {Kind::Path, Kind::Well, Kind::Glyph, Kind::Tower, Kind::Beacon, Kind::Grower, Kind::Wall,
+          Kind::Mint, Kind::Lab, Kind::Condenser, Kind::Infuser, Kind::Combiner, Kind::Pylon}) {
         world.knowledge.kinds[static_cast<int>(kind)] = true;
     }
     world.recipes[0] = {Rune::Fire};
     world.essence = startingEssence;
     world.demand = demandFor(seed, 1);
-    world.heartHome = heartSite(seed, tileAt(world.player), world.demand.element);
+    world.heartShards = maxHeartShards(difficulty);
+    world.heartHome = heartSite(seed, tileAt(world.player));
     Structure heart;
     heart.kind = Kind::Heart;
     heart.hp = structureMaxHp(Kind::Heart);

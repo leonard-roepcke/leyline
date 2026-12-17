@@ -12,7 +12,8 @@ static std::optional<Ghost> snapshotGhost(const World& world, const Ui& ui) {
     }
     const HotItem item = hotItem(*ui.slot);
     const Tile origin = tileAt(world.player);
-    const Placement placement{{origin.col - 4, origin.row - 1}, item.kind, ui.dir, item.slot};
+    const Placement placement{
+        {origin.col - 4, origin.row - 1}, item.kind, ui.dir, item.slot, item.element};
     return Ghost{placement, canPlace(world, placement),
                  world.essence >= placementCost(world, placement)};
 }

@@ -114,10 +114,10 @@ static World seatHeart(World world, Tile tile) {
 }
 
 static World setDemand(World world, Tile well) {
-    const Orb raw{wellElement(world, well, 0), 4};
+    const Orb raw = wellOrb(world, well);
     const std::vector<Orb> made = applyRecipe(world.recipes[1], {raw});
-    world.heartLevel = 2;
-    world.demand = demandFor(world.seed, world.heartLevel);
+    world.researchLevel = 2;
+    world.demand = demandFor(world.seed, world.researchLevel);
     world.demand.element = made.empty() ? raw.element : made.front().element;
     world.demand.delivered = world.demand.needed * 2 / 5;
     world.essence = 30;
@@ -164,15 +164,13 @@ static World tapLeylines(World world, Tile well) {
     const auto free = [&world](Tile tile) {
         return terrainAt(world, tile) == Terrain::Leyline && structureAt(world, tile) == nullptr;
     };
-    const std::optional<Tile> node =
-        searchRings(well, 9, [&](Tile tile) { return free(tile) && leylineNode(world, tile); });
+    const std::optional<Tile> node = searchRings(well, 9, [&](Tile tile) { return free(tile); });
     if (node) {
         world = put(std::move(world), *node, Kind::Well, Dir::East, 0);
         world = feedHeart(std::move(world), *node);
     }
-    const std::optional<Tile> line = searchRings({well.col - 6, well.row - 1}, 6, [&](Tile tile) {
-        return free(tile) && !leylineNode(world, tile);
-    });
+    const std::optional<Tile> line =
+        searchRings({well.col - 6, well.row - 1}, 6, [&](Tile tile) { return free(tile); });
     if (line) {
         world = put(std::move(world), *line, Kind::Tower, Dir::East, 0);
     }

@@ -23,57 +23,38 @@ static World reformHeart(World world) {
     heart.hp = 0.5F * structureMaxHp(Kind::Heart);
     world.heartHome = *site;
     world.heartTimer = 0;
-    world.demand.delivered = 0;
     world.structures[*site] = heart;
     world.events.push_back({EventKind::HeartFormed, tileCenter(*site), Element::Raw});
     return world;
 }
 
-static World levelUp(World world, Tile tile) {
-    world.heartLevel += 1;
-    world.essence += levelBonus(world.heartLevel);
-    world.demand = demandFor(world.seed, world.heartLevel);
-    world.structures.at(tile).hp = structureMaxHp(Kind::Heart);
-    world.events.push_back({EventKind::LevelUp, tileCenter(tile), world.demand.element});
+World shatterHeart(World world, Tile tile) {
+    world.heartShards = std::max(0, world.heartShards - 1);
+    world.heartTimer = 0;
+    world.events.push_back(
+        {EventKind::HeartShattered, tileCenter(tile), Element::Raw, world.heartShards});
+    if (gameOver(world)) {
+        world.events.push_back({EventKind::GameOver, tileCenter(tile), Element::Raw, world.wave});
+    }
     return world;
 }
 
-static World deliver(World world, Tile tile, const Orb& orb) {
-    world.essence += deliveryValue(world, orb);
-    world.events.push_back({EventKind::Earned, tileCenter(tile), orb.element});
-    if (orb.element != world.demand.element) {
-        return world;
+static World burnInputs(World world) {
+    for (auto& [tile, structure] : world.structures) {
+        if (structure.kind == Kind::Heart || structure.kind == Kind::Pylon) {
+            structure.inputs.clear();
+        }
     }
-    world.demand.delivered += demandCredit(orb);
-    if (world.demand.delivered < world.demand.needed) {
-        return world;
-    }
-    return levelUp(std::move(world), tile);
-}
-
-static World digest(World world, Tile tile) {
-    Structure& heart = world.structures.at(tile);
-    if (heart.timer > 0) {
-        heart.timer -= 1;
-        return world;
-    }
-    if (heart.inputs.empty()) {
-        return world;
-    }
-    const Orb orb = heart.inputs.front();
-    heart.inputs.erase(heart.inputs.begin());
-    heart.timer = digestTicks(world.heartLevel);
-    heart.tint = orb.element;
-    return deliver(std::move(world), tile, orb);
+    return world;
 }
 
 World runHeart(World world) {
-    const std::optional<Tile> tile = heartTile(world);
-    if (!tile) {
+    world = burnInputs(std::move(world));
+    if (!heartTile(world)) {
         return reformHeart(std::move(world));
     }
     world.heartTimer = 0;
-    return digest(std::move(world), *tile);
+    return world;
 }
 
 World runRegeneration(World world) {

@@ -106,14 +106,14 @@ static void drawRegenMotes(Vector2 center, float seed, float time) {
 }
 
 static void drawLeylineCharge(const World& world, Tile tile, const Structure& tower) {
-    const std::optional<Element> element = leylineElement(world, tile);
-    if (!element || tower.energy <= 0.0F) {
+    const std::optional<LeylineTier> tier = leylineTier(world, tile);
+    if (!tier || tower.energy <= 0.0F) {
         return;
     }
     const float charge =
         std::clamp(tower.energy / static_cast<float>(leylineAmmoPeriod), 0.0F, 1.0F);
     const Vector2 center = toPx(tileCenter(tile));
-    const Color color = elementColor(*element);
+    const Color color = tierColor(*tier);
     DrawRing(center, 18.0F, 21.0F, 90.0F - 70.0F, 90.0F + 70.0F, 20, fade(color, 0.22F));
     DrawRing(center, 18.0F, 21.0F, 90.0F + 70.0F - 140.0F * charge, 90.0F + 70.0F, 20,
              fade(mix(color, WHITE, 0.2F), 0.95F));

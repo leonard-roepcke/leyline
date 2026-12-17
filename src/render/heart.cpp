@@ -49,7 +49,7 @@ static Vector2 orbitPoint(Vector2 center, float radius, float tilt, float angle)
 }
 
 static void drawOrbits(const World& world, Vector2 center, float time, bool front) {
-    const int rings = orbitRings(world.heartLevel);
+    const int rings = orbitRings(world.researchLevel);
     for (int i = 0; i < rings; ++i) {
         const auto index = static_cast<float>(i);
         const float radius = 36.0F + index * 6.0F;
@@ -131,8 +131,8 @@ static void drawQueue(const World& world, const Structure& heart, Vector2 center
     }
 }
 
-static void drawSwallow(const Structure& heart, int level, Vector2 core) {
-    const float progress = digestProgress(heart.timer, level);
+static void drawSwallow(const Structure& heart, Vector2 core) {
+    const float progress = digestProgress(heart.timer, Kind::Mint);
     if (heart.timer <= 0 || progress >= 1.0F) {
         return;
     }
@@ -164,7 +164,7 @@ void drawHeartAura(const World& world, float time) {
         return;
     }
     const Vector2 center = toPx(tileCenter(*tile));
-    const float reach = heartRadius(world.heartLevel) * tilePx;
+    const float reach = heartRadius(world.researchLevel) * tilePx;
     const float beat = heartbeat(time);
     drawGlow(center, reach, fade(facetGold, 0.14F + beat * 0.05F));
     DrawRing(center, reach * 0.55F - 1.0F, reach * 0.55F + 1.0F, 0, 360, 72,
@@ -177,7 +177,7 @@ void drawHeart(const World& world, Tile tile, const Structure& heart, float time
     const float beat = heartbeat(time);
     const float size = heartSize * (1.0F + beat * 0.08F);
     const Vector2 body = bodyCenter(center, size);
-    const float progress = heart.timer > 0 ? digestProgress(heart.timer, world.heartLevel) : 1.0F;
+    const float progress = heart.timer > 0 ? digestProgress(heart.timer, Kind::Mint) : 1.0F;
     const float flicker =
         ratio < 0.35F ? 0.7F + 0.3F * std::sin(time * 23.0F) * std::sin(time * 7.0F) : 1.0F;
     drawGlow(center, 70.0F + beat * 18.0F, fade(facetGold, (0.1F + beat * 0.14F) * flicker));
@@ -185,7 +185,7 @@ void drawHeart(const World& world, Tile tile, const Structure& heart, float time
     drawQueue(world, heart, center, time);
     const HeartLook look{body, size, elementColor(heart.tint), 0.3F * (1.0F - progress), flicker};
     drawBody(look, ratio, tile);
-    drawSwallow(heart, world.heartLevel, {body.x, body.y + size * 0.3F});
+    drawSwallow(heart, {body.x, body.y + size * 0.3F});
     drawOrbits(world, center, time, true);
     drawDemandAbove(world, body, time);
 }

@@ -48,7 +48,8 @@ static void drawSlotIcon(const World& world, const Ui& ui, int index, Rectangle 
         drawRuneCircle(recipe, center, 19.0F, selected ? time * 0.8F : 0.0F, tint);
         return;
     }
-    const Color color = kindColor(item.kind);
+    const Color color =
+        item.kind == Kind::Infuser ? elementColor(item.element) : kindColor(item.kind);
     if (selected) {
         drawGlow(center, 30.0F, fade(color, 0.25F));
         drawKindIconFacing(item.kind, center, 18.0F, mix(color, WHITE, 0.3F), ui.dir);
@@ -88,7 +89,7 @@ static void drawKnowledge(const World& world) {
     }
     const Kind kinds[] = {Kind::Path,   Kind::Well,   Kind::Glyph,  Kind::Tower,
                           Kind::Beacon, Kind::Grower, Kind::Portal, Kind::Wall};
-    for (int i = 0; i < kindCount; ++i) {
+    for (int i = 0; i < legacyKindCount; ++i) {
         const bool known = world.knowledge.kinds[static_cast<int>(kinds[i])];
         drawKindIcon(kinds[i], {48.0F + static_cast<float>(i) * 40.0F, 88.0F}, 12.0F,
                      known ? kindColor(kinds[i]) : fade(dim, 0.5F));

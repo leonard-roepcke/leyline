@@ -45,7 +45,7 @@ float heartbeat(float time);
 int orbitRings(int level);
 float reformProgress(int heartTimer);
 float demandProgress(const Demand& demand);
-float digestProgress(int timer, int level);
+float digestProgress(int timer, Kind kind);
 std::pair<Element, Element> elementParts(Element element);
 
 inline constexpr int sparkCount = 5;

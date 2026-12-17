@@ -6,14 +6,16 @@ static constexpr float slotSize = 60.0F;
 static constexpr float slotGap = 10.0F;
 
 HotItem hotItem(int index) {
-    constexpr HotItem items[] = {
-        {Kind::Path, 0},   {Kind::Well, 0},  {Kind::Tower, 0}, {Kind::Beacon, 0}, {Kind::Grower, 0},
-        {Kind::Portal, 0}, {Kind::Glyph, 0}, {Kind::Glyph, 1}, {Kind::Glyph, 2},  {Kind::Wall, 0}};
-    return items[index];
+    const std::vector<BuildOption> options = buildOptions(World{});
+    const BuildOption& option = options.at(static_cast<std::size_t>(index));
+    return {option.kind, 0, option.element};
 }
 
 int hotKey(int index) {
-    return index == 9 ? KEY_ZERO : KEY_ONE + index;
+    if (index < 9) {
+        return KEY_ONE + index;
+    }
+    return index == 9 ? KEY_ZERO : KEY_NULL;
 }
 
 std::optional<int> hotIndex(Kind kind, int slot) {
