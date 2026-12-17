@@ -1,6 +1,7 @@
 #include <array>
 #include <cmath>
 
+#include "render/actors.hpp"
 #include "render/palette.hpp"
 #include "render/shapes.hpp"
 #include "render/structures.hpp"
@@ -138,26 +139,6 @@ static void drawLandmarks(const IslandShape& shape, float time) {
                  [&grower, time] { drawGrower(grower, {0, 0}, time); });
 }
 
-static void drawMageFigure(Vector2 feet, float time) {
-    const float bob = std::sin(time * 1.6F) * 2.0F;
-    const float flutter = std::sin(time * 2.3F) * 3.0F;
-    DrawEllipse(static_cast<int>(feet.x), static_cast<int>(feet.y), 16.0F, 5.0F, fade(BLACK, 0.5F));
-    drawGlow({feet.x, feet.y - 26.0F}, 90.0F, fade(WHITE, 0.1F));
-    const Vector2 neck{feet.x, feet.y - 34.0F + bob};
-    drawTriangleAny(neck, {feet.x - 14.0F - flutter, feet.y}, {feet.x + 11.0F, feet.y},
-                    {232, 230, 255, 255});
-    drawTriangleAny(neck, {feet.x - 14.0F - flutter, feet.y},
-                    {feet.x - 22.0F - flutter, feet.y - 6}, {170, 160, 230, 255});
-    DrawCircleV({neck.x, neck.y - 6.0F}, 7.5F, WHITE);
-    drawTriangleAny({neck.x - 7.0F, neck.y - 8.0F}, {neck.x + 7.0F, neck.y - 8.0F},
-                    {neck.x - 2.0F, neck.y - 22.0F}, {232, 230, 255, 255});
-    const Vector2 staffTop{feet.x + 17.0F, feet.y - 52.0F + bob};
-    DrawLineEx({feet.x + 13.0F, feet.y + 2.0F}, staffTop, 2.5F, {200, 190, 240, 255});
-    drawGlow(staffTop, 34.0F, fade(titleCyan, 0.55F + 0.2F * std::sin(time * 3.0F)));
-    DrawCircleV(staffTop, 4.5F, mix(titleCyan, WHITE, 0.6F));
-    drawStar(staffTop, 4, 11.0F, 2.0F, time * 0.8F, fade(WHITE, 0.8F));
-}
-
 static void drawTileDots(const IslandShape& shape) {
     constexpr int columns = 26;
     constexpr int rows = 8;
@@ -216,7 +197,8 @@ void drawMainIsland(float time) {
     }
     drawLandmarks(shape, time);
     drawBeaconLandmark(beacon, time);
-    drawScaledAt(onSurface(shape, -0.14F, 0.3F), 1.3F, [time] { drawMageFigure({0, 0}, time); });
+    drawScaledAt(onSurface(shape, -0.14F, 0.3F), 1.3F,
+                 [time] { drawMageFigure({0, 0}, 1.0F, time); });
 }
 
 } // namespace ley
