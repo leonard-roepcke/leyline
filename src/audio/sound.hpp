@@ -10,8 +10,8 @@
 
 namespace ley {
 
-inline constexpr int eventKinds = 15;
-static_assert(eventKinds == static_cast<int>(EventKind::HeartFormed) + 1);
+inline constexpr int eventKinds = 18;
+static_assert(eventKinds == static_cast<int>(EventKind::Researched) + 1);
 
 struct ToneSpec {
     float startHz;

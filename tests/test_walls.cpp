@@ -15,6 +15,8 @@ static World openGround() {
         }
     }
     world.player = {0.5F, 0.5F};
+    world.structures.clear();
+    world.heartTimer = -1000000;
     return world;
 }
 

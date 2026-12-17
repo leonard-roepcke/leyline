@@ -43,6 +43,7 @@ static World placeStructure(World world, const Placement& placement) {
     structure.dir = placement.dir;
     structure.slot = placement.slot;
     structure.hp = structureMaxHp(placement.kind);
+    structure.tint = placement.kind == Kind::Infuser ? placement.element : Element::Raw;
     const auto existing = world.structures.find(placement.tile);
     if (existing != world.structures.end() && existing->second.dir == placement.dir) {
         return world;
@@ -196,14 +197,27 @@ World discoverRelics(World world) {
     return world;
 }
 
+static World frozen(World world) {
+    world = ageBeams(std::move(world));
+    world.tick += 1;
+    return world;
+}
+
 World step(World world, const Input& input) {
     world.events.clear();
+    if (gameOver(world)) {
+        return frozen(std::move(world));
+    }
     world = applyInput(std::move(world), input);
     world = discoverRelics(std::move(world));
+    world = produceWells(std::move(world));
     world = runWells(std::move(world));
     world = moveOrbs(std::move(world));
     world = runGlyphs(std::move(world));
+    world = runProcessors(std::move(world));
     world = runConsumers(std::move(world));
+    world = runMints(std::move(world));
+    world = runLabs(std::move(world));
     world = runHeart(std::move(world));
     world = runTowers(std::move(world));
     world = runDarkness(std::move(world));

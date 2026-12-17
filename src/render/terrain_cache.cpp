@@ -7,6 +7,11 @@ namespace ley {
 static constexpr std::size_t maxChunks = 2048;
 static constexpr int padded = chunkSize + 2;
 
+static Element tierHue(LeylineTier tier) {
+    constexpr Element table[] = {Element::Water, Element::Magma, Element::Lightning};
+    return table[static_cast<int>(tier)];
+}
+
 static int floorDiv(int value, int divisor) {
     return value >= 0 ? value / divisor : (value - divisor + 1) / divisor;
 }
@@ -31,24 +36,6 @@ static std::vector<Terrain> paddedTerrain(std::uint64_t seed, Tile origin) {
     return cells;
 }
 
-static Element partnerOf(std::uint64_t seed, const std::vector<Terrain>& cells, Tile origin,
-                         Tile local) {
-    const Element own =
-        seededLeylineElement(seed, {origin.col + local.col, origin.row + local.row});
-    for (int i = 0; i < 9; ++i) {
-        const int col = local.col + i % 3 - 1;
-        const int row = local.row + i / 3 - 1;
-        if (cells[cellIndex(col + 1, row + 1, padded)] != Terrain::Leyline) {
-            continue;
-        }
-        const Element other = seededLeylineElement(seed, {origin.col + col, origin.row + row});
-        if (other != own) {
-            return other;
-        }
-    }
-    return Element::Raw;
-}
-
 static Chunk generateChunk(std::uint64_t seed, Tile chunk) {
     const Tile origin{chunk.col * chunkSize, chunk.row * chunkSize};
     const std::vector<Terrain> cells = paddedTerrain(seed, origin);
@@ -61,8 +48,8 @@ static Chunk generateChunk(std::uint64_t seed, Tile chunk) {
                 continue;
             }
             result.ley[cellIndex(col, row, chunkSize)] = {
-                seededLeylineElement(seed, {origin.col + col, origin.row + row}),
-                partnerOf(seed, cells, origin, {col, row})};
+                tierHue(seededLeylineTier(seed, {origin.col + col, origin.row + row})),
+                Element::Raw};
         }
     }
     return result;
@@ -108,11 +95,11 @@ Terrain cachedTerrain(const TerrainCache& cache, const World& world, Tile tile) 
 }
 
 LeyCell liveLeyline(const World& world, Tile tile) {
-    const std::optional<Element> element = leylineElement(world, tile);
-    if (!element) {
+    const std::optional<LeylineTier> tier = leylineTier(world, tile);
+    if (!tier) {
         return {};
     }
-    return {*element, nodePartner(world, tile).value_or(Element::Raw)};
+    return {tierHue(*tier), Element::Raw};
 }
 
 LeyCell cachedLeyline(const TerrainCache& cache, const World& world, Tile tile) {

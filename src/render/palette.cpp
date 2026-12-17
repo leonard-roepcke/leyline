@@ -14,6 +14,11 @@ Color elementColor(Element element) {
     return table[static_cast<int>(element)];
 }
 
+Color tierColor(LeylineTier tier) {
+    constexpr Color table[] = {{79, 160, 255, 255}, {255, 80, 90, 255}, {255, 200, 80, 255}};
+    return table[static_cast<int>(tier)];
+}
+
 Color runeColor(Rune rune) {
     switch (rune) {
     case Rune::Fire:
@@ -39,9 +44,10 @@ Color runeColor(Rune rune) {
 
 Color kindColor(Kind kind) {
     constexpr Color table[] = {
-        {150, 200, 255, 255}, {79, 227, 255, 255},  {255, 150, 220, 255},
-        {255, 104, 72, 255},  {255, 214, 120, 255}, {90, 255, 138, 255},
-        {190, 110, 255, 255}, {196, 186, 240, 255}, {255, 236, 190, 255},
+        {150, 200, 255, 255}, {79, 227, 255, 255},  {255, 150, 220, 255}, {255, 104, 72, 255},
+        {255, 214, 120, 255}, {90, 255, 138, 255},  {190, 110, 255, 255}, {196, 186, 240, 255},
+        {255, 236, 190, 255}, {255, 200, 80, 255},  {120, 255, 230, 255}, {255, 80, 90, 255},
+        {255, 170, 90, 255},  {200, 140, 255, 255}, {170, 210, 255, 255},
     };
     return table[static_cast<int>(kind)];
 }

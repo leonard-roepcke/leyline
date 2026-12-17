@@ -145,7 +145,7 @@ static void drawCost(int cost, Rectangle rect, bool affordable) {
 
 void drawSlotEconomy(const World& world, Kind kind, Rectangle rect) {
     const Vector2 center{rect.x + rect.width / 2.0F, rect.y + rect.height / 2.0F};
-    if (world.heartLevel < unlockLevel(kind)) {
+    if (world.researchLevel < unlockLevel(kind)) {
         DrawRectangleRounded(rect, 0.25F, 6, fade(panelFill, 0.6F));
         drawLevelBadge(unlockLevel(kind), center);
         return;

@@ -34,10 +34,8 @@ static void drawDroplets(Vector2 center, float time, Color cyan) {
 }
 
 void drawWell(const World& world, Tile tile, const Structure& well, float time) {
-    const Element own = leylineElement(world, tile).value_or(Element::Raw);
-    const Element next = wellElement(world, tile, static_cast<int>(well.energy));
-    const WellTone tone{elementColor(own), elementColor(next),
-                        static_cast<float>(wellPeriodAt(world, tile))};
+    const Color own = tierColor(leylineTier(world, tile).value_or(LeylineTier::Blue));
+    const WellTone tone{own, own, static_cast<float>(wellPeriodAt(world, tile))};
     drawWellAt(well, toPx(tileCenter(tile)), time, tone);
 }
 

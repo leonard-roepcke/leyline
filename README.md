@@ -14,34 +14,37 @@ Three shadow buttons start a new world: one shadow is easy, two are normal, thre
 
 ## The Heart
 
-The big golden crystal heart is the core of your base. It beats slowly, and one ring orbits it for every level it has reached. Feed it orbs along paths: it swallows them one at a time in a spiral, flashes in the orb's colour, and gold sparks fly from it to the essence counter.
+The big golden crystal heart is your life core and the brightest light of your base. It does not eat orbs; it shelters everything around it and is the shadows' first target. You start with a few heart shards (lives): five on easy, three on normal, one on hard. When shadows break the heart it loses a shard, a ghostly outline stays behind and a golden ring fills; after twenty seconds the heart re-forms nearby, half healed. When the last shard breaks, the game is over.
 
-Above the heart floats what it wants right now: the element's rune (compound elements show the runes of both parts) inside a ring that fills with every matching orb delivered. Matching orbs glow brighter on their way in and are worth double. When the ring is full the heart levels up in a golden nova, heals completely, pays a bonus and asks for something new. The same badge sits next to the essence counter at the top of the screen.
+## Leylines
 
-Shadows can crack the heart. If it breaks, a ghostly outline stays behind and a golden ring around it fills; when the ring closes (twenty seconds) the heart re-forms nearby, half healed, and its current request starts over.
+Leylines come in three tiers. Blue lines are common, red lines are rarer and lie further out (one end of the first leyline is always red), and gold lines are very rare and far away. A well on a leyline makes raw mana orbs of its tier: red orbs are three times as strong as blue, gold three times as strong as red. Higher tier wells are a little slower. Towers standing on a leyline slowly make their own ammunition of that tier.
 
-## Essence
+## Essence, mints and research
 
-Essence is the only currency, shown as gold digits next to a gold crystal at the top of the screen. The counter jumps when you earn and drains when you spend. You earn it by feeding the heart, by levelling it up and from every shadow a tower destroys (a small gold burst flies from the shadow to the counter). Removing a structure refunds half its cost.
+Essence is the only currency. It comes from **mints**: a mint swallows one orb per second and pays for it by quality (raw 1, element 2, compound 5, times 1 / 4 / 16 for blue / red / gold). If every mint is destroyed, income stops, apart from a small bounty for each shadow a tower destroys. A faint blueprint near the heart shows the first chain to build at the start: a well on a leyline, a short path and a mint; you start with enough essence for it and one tower.
 
-| Structure | Cost | Unlocked at heart level |
-| --- | --- | --- |
-| Path | 1 | 1 |
-| Wall | 3 | 1 |
-| Well | 20 | 1 |
-| Glyph | 25 | 1 |
-| Tower | 35 | 1 |
-| Beacon | 45 | 1 |
-| Grower | 60 | 2 |
-| Portal | 120 | 3 |
+**Labs** research new buildings. The heart's request (an element and a tier, for example ten red raw orbs or ten blue steam orbs) is shown on the lab; every lab helps. Each finished research unlocks the next buildings, heals the heart and widens its light.
 
-Each hotbar slot shows its cost as gold digits. A slot you cannot afford dims and shows a small red lock; a slot that needs a stronger heart shows a heart with one dot per required level. The placement ghost turns red when the spot is invalid and shows a crossed-out crystal when you lack essence.
+Processing is slow on purpose: one well feeds many processors, so big factories split one stream into many parallel machines.
 
-## Elemental leylines
+| Structure | Cost | Research | Role |
+| --- | --- | --- | --- |
+| Path | 1 | 1 | Carries orbs |
+| Wall | 3 | 1 | Blocks shadows |
+| Pylon | 15 | 2 | Cheap light, extends where you can build |
+| Well | 20 | 1 | Makes raw orbs of its leyline tier |
+| Infuser (fire, water, earth, air) | 25 | 1 | Adds its element to an orb; on another element it makes the compound |
+| Tower | 35 | 1 | Shoots shadows with the orbs it gets |
+| Mint | 40 | 1 | Turns orbs into essence |
+| Beacon | 45 | 1 | Light and healing sanctuary, grows with orbs |
+| Combiner | 45 | 3 | Fuses two different elements into their compound |
+| Lab | 50 | 1 | Research |
+| Grower | 60 | 3 | Turns void into ground |
+| Condenser | 70 | 2 | Three orbs of one tier become one orb of the next tier |
+| Portal | 120 | 4 | Travel to far islands |
 
-Every leyline carries one element and glows in its colour: fire lines flicker and throw embers upward, water lines ripple, earth lines are thick and pulse slowly and heavily, air lines are thin with fast streaks. Wells produce orbs of their leyline's element. Where two elements touch, a leyline node shows a slowly turning sigil in both colours: a well built on a node alternates between both elements and works faster. The minimap shows leylines in their element colours and the heart as a gold dot.
-
-Towers standing on a leyline slowly make their own ammunition of that element; the arc under the tower fills in the leyline's colour until the next shot is ready.
+Removing a structure refunds half its cost.
 
 ## Regeneration and walls
 
@@ -56,7 +59,7 @@ The heart gem next to the hotbar and the arc around the mage show health; the sc
 | Input | Action |
 | --- | --- |
 | `WASD` / arrows | Walk |
-| `1`–`9`, `0` / click hotbar | Take path, well, tower, beacon, grower, portal, glyph A–C, wall into your hand (again: empty hand) |
+| `1`–`9`, `0` / click hotbar | Take path, well, the four infusers, combiner, condenser, mint, lab into your hand; the remaining slots are clicked (again: empty hand) |
 | Left mouse | Place what is in your hand |
 | Left mouse (drag) | Draw a line of paths or walls that follow the drag, corners included |
 | Right mouse (hold / drag) | Remove |

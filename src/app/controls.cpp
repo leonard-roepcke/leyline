@@ -174,7 +174,7 @@ static Controls buildAction(Controls controls, Tile tile) {
     }
     const HotItem item = hotItem(*controls.ui.slot);
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        controls.input.place.push_back({tile, item.kind, controls.ui.dir, item.slot});
+        controls.input.place.push_back({tile, item.kind, controls.ui.dir, item.slot, item.element});
         controls.drag.lastBuild = tile;
         return controls;
     }
@@ -226,7 +226,7 @@ std::optional<Ghost> ghostAt(const World& world, const Ui& ui, const Camera2D& c
         return std::nullopt;
     }
     const HotItem item = hotItem(*ui.slot);
-    const Placement placement{mouseTile(camera), item.kind, ui.dir, item.slot};
+    const Placement placement{mouseTile(camera), item.kind, ui.dir, item.slot, item.element};
     return Ghost{placement, canPlace(world, placement),
                  world.essence >= placementCost(world, placement)};
 }

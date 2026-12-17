@@ -103,6 +103,20 @@ void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir 
     case Kind::Heart:
         drawStar(center, 4, size * 0.8F, size * 0.3F, 0.0F, color);
         break;
+    case Kind::Mint:
+        drawStar(center, 6, size * 0.8F, size * 0.4F, 0.0F, color);
+        break;
+    case Kind::Lab:
+    case Kind::Infuser:
+    case Kind::Combiner:
+        glyphIcon(center, size, color);
+        break;
+    case Kind::Condenser:
+        portalIcon(center, size, color, angle);
+        break;
+    case Kind::Pylon:
+        beaconIcon(center, size * 0.8F, color);
+        break;
     }
 }
 

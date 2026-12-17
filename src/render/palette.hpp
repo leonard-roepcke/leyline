@@ -9,6 +9,7 @@ namespace ley {
 inline constexpr float tilePx = 32.0F;
 
 Color elementColor(Element element);
+Color tierColor(LeylineTier tier);
 Color runeColor(Rune rune);
 Color kindColor(Kind kind);
 Color fade(Color color, float alpha);

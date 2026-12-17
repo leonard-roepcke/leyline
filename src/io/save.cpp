@@ -1,12 +1,16 @@
 #include "io/save.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <type_traits>
 
 namespace ley {
 
-static constexpr std::uint32_t magic = 0x3359454CU;
+static constexpr std::uint32_t magic = 0x3459454CU;
+static constexpr std::uint32_t economyMagic = 0x3359454CU;
 static constexpr std::uint32_t legacyMagic = 0x3259454CU;
+
+static constexpr int migrationEssence = 80;
 
 namespace {
 
@@ -149,12 +153,14 @@ void putHeaderInplace(Writer& writer, const World& world) {
     writer.put(world.playerHp);
     writer.put(world.deadTicks);
     writer.put(world.essence);
-    writer.put(world.heartLevel);
+    writer.put(world.researchLevel);
     writer.put(world.demand.element);
+    writer.put(world.demand.tier);
     writer.put(world.demand.needed);
     writer.put(world.demand.delivered);
     writer.put(world.heartHome);
     writer.put(world.heartTimer);
+    writer.put(world.heartShards);
 }
 
 Knowledge getLegacyKnowledge(Reader& reader, int kinds) {
@@ -178,14 +184,38 @@ void getLegacyHeaderInplace(Reader& reader, World& world, int kinds) {
     world.deadTicks = reader.get<int>();
 }
 
+World withNewKinds(World world) {
+    for (const Kind kind : {Kind::Wall, Kind::Mint, Kind::Lab, Kind::Condenser, Kind::Infuser,
+                            Kind::Combiner, Kind::Pylon}) {
+        world.knowledge.kinds.at(static_cast<std::size_t>(kind)) = true;
+    }
+    return world;
+}
+
+World withLifeCore(World world) {
+    world.demand = demandFor(world.seed, world.researchLevel);
+    world.heartShards = maxHeartShards(world.difficulty);
+    world.essence = std::max(world.essence, migrationEssence);
+    return withNewKinds(std::move(world));
+}
+
 World withFreshEconomy(World world) {
     world.essence = startingEssence;
-    world.heartLevel = 1;
-    world.demand = demandFor(world.seed, 1);
+    world.researchLevel = 1;
     world.heartHome = tileAt(spawnPosition(world.seed));
     world.heartTimer = heartReformTicks - 1;
-    world.knowledge.kinds.at(static_cast<std::size_t>(Kind::Wall)) = true;
-    return world;
+    return withLifeCore(std::move(world));
+}
+
+void getEconomyHeaderInplace(Reader& reader, World& world) {
+    getLegacyHeaderInplace(reader, world, legacyKindCount);
+    world.essence = reader.get<int>();
+    world.researchLevel = reader.get<int>();
+    world.demand.element = reader.get<Element>();
+    world.demand.needed = reader.get<int>();
+    world.demand.delivered = reader.get<int>();
+    world.heartHome = reader.get<Tile>();
+    world.heartTimer = reader.get<int>();
 }
 
 void getHeaderInplace(Reader& reader, World& world) {
@@ -199,12 +229,14 @@ void getHeaderInplace(Reader& reader, World& world) {
     world.playerHp = reader.get<float>();
     world.deadTicks = reader.get<int>();
     world.essence = reader.get<int>();
-    world.heartLevel = reader.get<int>();
+    world.researchLevel = reader.get<int>();
     world.demand.element = reader.get<Element>();
+    world.demand.tier = reader.get<LeylineTier>();
     world.demand.needed = reader.get<int>();
     world.demand.delivered = reader.get<int>();
     world.heartHome = reader.get<Tile>();
     world.heartTimer = reader.get<int>();
+    world.heartShards = reader.get<int>();
 }
 
 void putCollectionsInplace(Writer& writer, const World& world) {
@@ -261,29 +293,36 @@ std::vector<std::uint8_t> serialize(const World& world) {
     return std::move(writer.bytes);
 }
 
+static World migrate(World world, std::uint32_t version) {
+    if (version == legacyMagic) {
+        return withFreshEconomy(std::move(world));
+    }
+    return version == economyMagic ? withLifeCore(std::move(world)) : world;
+}
+
 static std::optional<World> readWorld(const std::vector<std::uint8_t>& bytes, int legacyKinds) {
     Reader reader{bytes};
     const auto version = reader.get<std::uint32_t>();
-    if (version != magic && version != legacyMagic) {
-        return std::nullopt;
-    }
-    const bool legacy = version == legacyMagic;
     World world;
-    if (legacy) {
+    if (version == magic) {
+        getHeaderInplace(reader, world);
+    } else if (version == economyMagic) {
+        getEconomyHeaderInplace(reader, world);
+    } else if (version == legacyMagic) {
         getLegacyHeaderInplace(reader, world, legacyKinds);
     } else {
-        getHeaderInplace(reader, world);
+        return std::nullopt;
     }
     getCollectionsInplace(reader, world);
     if (!reader.ok || reader.offset != bytes.size()) {
         return std::nullopt;
     }
-    return legacy ? std::optional<World>{withFreshEconomy(std::move(world))} : world;
+    return migrate(std::move(world), version);
 }
 
 std::optional<World> deserialize(const std::vector<std::uint8_t>& bytes) {
-    std::optional<World> world = readWorld(bytes, kindCount);
-    return world ? world : readWorld(bytes, kindCount - 1);
+    std::optional<World> world = readWorld(bytes, legacyKindCount);
+    return world ? world : readWorld(bytes, legacyKindCount - 1);
 }
 
 } // namespace ley

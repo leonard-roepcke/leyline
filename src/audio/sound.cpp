@@ -93,6 +93,13 @@ std::vector<ToneSpec> tonesFor(EventKind kind) {
                 {784, 784, 0.09F, 0, 0.3F},
                 {1046, 1046, 0.5F, 0, 0.32F},
                 {523, 1046, 0.7F, 0.02F, 0.22F}};
+    case EventKind::HeartShattered:
+        return {{300, 60, 0.9F, 0.4F, 0.45F}, {150, 40, 1.4F, 0.3F, 0.35F}};
+    case EventKind::GameOver:
+        return {{196, 98, 1.2F, 0.1F, 0.4F}, {147, 49, 2.0F, 0.2F, 0.35F}};
+    case EventKind::Researched:
+        return {
+            {523, 523, 0.09F, 0, 0.3F}, {784, 784, 0.09F, 0, 0.3F}, {1046, 1046, 0.5F, 0, 0.32F}};
     case EventKind::HeartFormed:
         return {{98, 196, 0.6F, 0.05F, 0.4F},
                 {392, 392, 0.12F, 0, 0.3F},

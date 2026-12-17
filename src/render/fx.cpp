@@ -19,6 +19,7 @@ float flourishDuration(FlourishKind kind) {
 static std::optional<FlourishKind> flourishFor(EventKind kind) {
     switch (kind) {
     case EventKind::LevelUp:
+    case EventKind::Researched:
     case EventKind::HeartFormed:
         return FlourishKind::Nova;
     case EventKind::Earned:
@@ -137,8 +138,8 @@ float demandProgress(const Demand& demand) {
                       0.0F, 1.0F);
 }
 
-float digestProgress(int timer, int level) {
-    const auto total = static_cast<float>(digestTicks(level));
+float digestProgress(int timer, Kind kind) {
+    const auto total = static_cast<float>(digestTicks(kind));
     return std::clamp(1.0F - static_cast<float>(timer) / total, 0.0F, 1.0F);
 }
 
