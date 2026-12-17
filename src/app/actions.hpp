@@ -12,7 +12,7 @@ struct Stroke {
 };
 
 std::vector<Tile> tileLine(Tile from, Tile to);
-Stroke beltStroke(Tile from, Tile to, Dir dir);
+Stroke connectorStroke(Tile from, Tile to, Dir dir);
 Stroke wallStroke(Tile from, Tile to, Dir dir);
 Stroke strokeOf(Kind kind, Tile from, Tile to, Dir dir);
 Input mergeInput(Input pending, Input next);

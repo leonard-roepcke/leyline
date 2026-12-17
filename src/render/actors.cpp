@@ -12,17 +12,37 @@ static bool contains(const TileRange& range, Tile tile) {
            tile.row <= range.maxRow;
 }
 
+struct Glide {
+    float angle = 0;
+    float shift = 0;
+    float travel = 0;
+    bool moving = false;
+};
+
+static Glide glideOf(const MovingOrb& moving) {
+    const float progress = std::min(moving.progress, 1.0F);
+    if (progress < 0.5F && moving.from) {
+        const float angle = dirAngle(*moving.from);
+        return {angle, (0.5F - progress) * tilePx, angle + tau / 2.0F, true};
+    }
+    if (progress >= 0.5F && moving.heading) {
+        const float angle = dirAngle(*moving.heading);
+        return {angle, (progress - 0.5F) * tilePx, angle, true};
+    }
+    return {};
+}
+
 void drawOrbs(const World& world, const TileRange& range) {
     for (const MovingOrb& moving : world.orbs) {
         if (!contains(range, moving.tile)) {
             continue;
         }
-        const Structure* path = structureAt(world, moving.tile);
-        const Dir dir = path == nullptr ? Dir::East : path->dir;
-        const float shift = (std::min(moving.progress, 1.0F) - 0.5F) * tilePx;
-        const Vector2 center = polar(toPx(tileCenter(moving.tile)), dirAngle(dir), shift);
+        const Glide glide = glideOf(moving);
+        const Vector2 center = polar(toPx(tileCenter(moving.tile)), glide.angle, glide.shift);
         const Color color = elementColor(moving.orb.element);
-        DrawLineEx(polar(center, dirAngle(dir), -9.0F), center, 3.0F, fade(color, 0.35F));
+        if (glide.moving) {
+            DrawLineEx(polar(center, glide.travel, -9.0F), center, 3.0F, fade(color, 0.35F));
+        }
         if (moving.orb.element == world.demand.element) {
             drawGlow(center, 15.0F, fade(mix(color, WHITE, 0.3F), 0.6F));
             DrawRing(center, 7.0F, 8.2F, 0, 360, 20, fade(mix(color, WHITE, 0.5F), 0.8F));

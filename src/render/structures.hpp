@@ -2,12 +2,21 @@
 
 #include <raylib.h>
 
+#include <cstdint>
+
+#include "core/connectors.hpp"
 #include "core/world.hpp"
 
 namespace ley {
 
-Dir beltEntry(const World& world, Tile tile, const Structure& path);
-void drawBelt(const World& world, Tile tile, const Structure& path, float time);
+struct ConnectorView {
+    std::uint8_t links = 0;
+    std::uint8_t exits = 0;
+    std::uint8_t spill = 0;
+};
+
+void drawConnector(const World& world, Tile tile, const ConnectorView& view, float time);
+void drawBridge(const Link& link, float time);
 struct WellTone {
     Color own;
     Color next;

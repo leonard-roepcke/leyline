@@ -39,17 +39,7 @@ World shatterHeart(World world, Tile tile) {
     return world;
 }
 
-static World burnInputs(World world) {
-    for (auto& [tile, structure] : world.structures) {
-        if (structure.kind == Kind::Heart || structure.kind == Kind::Pylon) {
-            structure.inputs.clear();
-        }
-    }
-    return world;
-}
-
 World runHeart(World world) {
-    world = burnInputs(std::move(world));
     if (!heartTile(world)) {
         return reformHeart(std::move(world));
     }

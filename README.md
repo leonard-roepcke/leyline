@@ -1,6 +1,6 @@
 # Leyline
 
-An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs along rune paths, and shape them with glyphs you compose from runes. Feed towers and raise walls to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
+An arcane factory game. You wake on a dark island in the void. Tap leylines with wells, send mana orbs through arcane connectors, and shape them with glyphs you compose from runes. Feed towers and raise walls to hold back the darkness, light beacons to push it away, grow land to cross the void, and charge portals to reach new islands.
 
 There is no text in the game. Everything is learned by experimenting.
 
@@ -22,7 +22,7 @@ Leylines come in three tiers. Blue lines are common, red lines are rarer and lie
 
 ## Essence, mints and research
 
-Essence is the only currency. It comes from **mints**: a mint swallows one orb per second and pays for it by quality (raw 1, element 2, compound 5, times 1 / 4 / 16 for blue / red / gold). If every mint is destroyed, income stops, apart from a small bounty for each shadow a tower destroys. A faint blueprint near the heart shows the first chain to build at the start: a well on a leyline, a short path and a mint; you start with enough essence for it and one tower.
+Essence is the only currency. It comes from **mints**: a mint swallows one orb per second and pays for it by quality (raw 1, element 2, compound 5, times 1 / 4 / 16 for blue / red / gold). If every mint is destroyed, income stops, apart from a small bounty for each shadow a tower destroys. A faint blueprint near the heart shows the first chain to build at the start: a well on a leyline, a short connector and a mint; you start with enough essence for it and one tower.
 
 **Labs** research new buildings. The heart's request (an element and a tier, for example ten red raw orbs or ten blue steam orbs) is shown on the lab; every lab helps. Each finished research unlocks the next buildings, heals the heart and widens its light.
 
@@ -30,7 +30,7 @@ Processing is slow on purpose: one well feeds many processors, so big factories 
 
 | Structure | Cost | Research | Role |
 | --- | --- | --- | --- |
-| Path | 1 | 1 | Carries orbs |
+| Connector | 1 | 1 | Joins everything it touches; orbs flow from producers to whatever needs them and split evenly at junctions |
 | Wall | 3 | 1 | Blocks shadows |
 | Pylon | 15 | 2 | Cheap light, extends where you can build |
 | Well | 20 | 1 | Makes raw orbs of its leyline tier |
@@ -61,7 +61,7 @@ The heart gem next to the hotbar and the arc around the mage show health; the sc
 | `WASD` / arrows | Walk |
 | `1`–`9`, `0` / click hotbar | Take path, well, the four infusers, combiner, condenser, mint, lab into your hand; the remaining slots are clicked (again: empty hand) |
 | Left mouse | Place what is in your hand |
-| Left mouse (drag) | Draw a line of paths or walls that follow the drag, corners included |
+| Left mouse (drag) | Draw a line of connectors or walls that follow the drag, corners included |
 | Right mouse (hold / drag) | Remove |
 | `Q` | Pipette: pick the structure under the cursor, with its direction and glyph |
 | `X` / `Esc` | Empty your hand (`Esc` closes the forge first, then empties the hand, then saves and returns to the title screen) |

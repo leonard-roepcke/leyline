@@ -33,19 +33,23 @@ struct DemoPiece {
 };
 
 static constexpr DemoPiece demoPieces[] = {
-    {0, 0, Kind::Well, Dir::East, 0},   {1, 0, Kind::Path, Dir::East, 0},
-    {2, 0, Kind::Path, Dir::East, 0},   {3, 0, Kind::Glyph, Dir::East, 1},
-    {4, 0, Kind::Path, Dir::East, 0},   {5, 0, Kind::Path, Dir::East, 0},
-    {6, 0, Kind::Tower, Dir::East, 0},  {3, 1, Kind::Path, Dir::South, 0},
-    {3, 2, Kind::Path, Dir::South, 0},  {-5, 4, Kind::Beacon, Dir::East, 0},
-    {0, -1, Kind::Path, Dir::North, 0}, {0, -2, Kind::Glyph, Dir::North, 2},
-    {1, -2, Kind::Path, Dir::East, 0},  {2, -2, Kind::Path, Dir::East, 0},
-    {3, -2, Kind::Path, Dir::North, 0}, {3, -3, Kind::Path, Dir::North, 0},
-    {3, -4, Kind::Path, Dir::East, 0},  {4, -4, Kind::Tower, Dir::East, 0},
-    {-1, 0, Kind::Path, Dir::West, 0},  {-2, 0, Kind::Path, Dir::South, 0},
-    {-2, 1, Kind::Path, Dir::South, 0}, {-2, 2, Kind::Grower, Dir::South, 0},
-    {6, 4, Kind::Portal, Dir::East, 0}, {-4, -3, Kind::Portal, Dir::North, 0},
-    {-5, 1, Kind::Tower, Dir::East, 0}, {7, 3, Kind::Tower, Dir::East, 0},
+    {0, 0, Kind::Well, Dir::East, 0},    {1, 0, Kind::Path, Dir::East, 0},
+    {2, 0, Kind::Path, Dir::East, 0},    {3, 0, Kind::Glyph, Dir::East, 1},
+    {4, 0, Kind::Path, Dir::East, 0},    {5, 0, Kind::Path, Dir::East, 0},
+    {6, 0, Kind::Tower, Dir::East, 0},   {3, 1, Kind::Path, Dir::South, 0},
+    {3, 2, Kind::Path, Dir::South, 0},   {-5, 4, Kind::Beacon, Dir::East, 0},
+    {0, -1, Kind::Path, Dir::North, 0},  {0, -2, Kind::Glyph, Dir::North, 2},
+    {1, -2, Kind::Path, Dir::East, 0},   {2, -2, Kind::Path, Dir::East, 0},
+    {3, -2, Kind::Path, Dir::North, 0},  {3, -3, Kind::Path, Dir::North, 0},
+    {3, -4, Kind::Path, Dir::East, 0},   {4, -4, Kind::Tower, Dir::East, 0},
+    {-1, 0, Kind::Path, Dir::West, 0},   {-2, 0, Kind::Path, Dir::South, 0},
+    {-2, 1, Kind::Path, Dir::South, 0},  {-2, 2, Kind::Grower, Dir::South, 0},
+    {6, 4, Kind::Portal, Dir::East, 0},  {-4, -3, Kind::Portal, Dir::North, 0},
+    {-5, 1, Kind::Tower, Dir::East, 0},  {7, 3, Kind::Tower, Dir::East, 0},
+    {5, 1, Kind::Path, Dir::South, 0},   {5, 2, Kind::Path, Dir::South, 0},
+    {5, 3, Kind::Path, Dir::South, 0},   {6, 3, Kind::Path, Dir::East, 0},
+    {-1, -2, Kind::Tower, Dir::East, 0}, {2, 2, Kind::Mint, Dir::East, 0},
+    {4, 2, Kind::Lab, Dir::East, 0},
 };
 
 static World charge(World world, Tile tile, float energy) {
@@ -124,38 +128,12 @@ static World setDemand(World world, Tile well) {
     return world;
 }
 
-static Dir stepToward(Tile from, Tile to, bool verticalFirst) {
-    const bool vertical = verticalFirst ? from.row != to.row : from.col == to.col;
-    if (vertical) {
-        return to.row > from.row ? Dir::South : Dir::North;
-    }
-    return to.col > from.col ? Dir::East : Dir::West;
-}
-
-static std::vector<Placement> route(Tile from, Tile to, bool verticalFirst) {
-    std::vector<Placement> steps;
-    Tile at = neighbor(from, stepToward(from, to, verticalFirst));
-    while (at != to) {
-        const Dir dir = stepToward(at, to, verticalFirst);
-        steps.push_back({at, Kind::Path, dir, 0});
-        at = neighbor(at, dir);
-    }
-    return steps;
-}
-
-static World feedHeart(World world, Tile source) {
-    for (const bool verticalFirst : {true, false}) {
-        const std::vector<Placement> steps = route(source, world.heartHome, verticalFirst);
-        const bool clear = std::ranges::none_of(steps, [&world](const Placement& step) {
-            return structureAt(world, step.tile) != nullptr;
-        });
-        if (!clear) {
-            continue;
+static World besideWell(World world, Tile well) {
+    for (const Dir dir : allDirs) {
+        const Tile tile = neighbor(well, dir);
+        if (terrainAt(world, tile) != Terrain::Void && structureAt(world, tile) == nullptr) {
+            return put(std::move(world), tile, Kind::Mint, Dir::East, 0);
         }
-        for (const Placement& step : steps) {
-            world = put(std::move(world), step.tile, Kind::Path, step.dir, 0);
-        }
-        return world;
     }
     return world;
 }
@@ -167,7 +145,7 @@ static World tapLeylines(World world, Tile well) {
     const std::optional<Tile> node = searchRings(well, 9, [&](Tile tile) { return free(tile); });
     if (node) {
         world = put(std::move(world), *node, Kind::Well, Dir::East, 0);
-        world = feedHeart(std::move(world), *node);
+        world = besideWell(std::move(world), *node);
     }
     const std::optional<Tile> line =
         searchRings({well.col - 6, well.row - 1}, 6, [&](Tile tile) { return free(tile); });

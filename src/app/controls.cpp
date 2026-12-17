@@ -155,7 +155,7 @@ static Ui pipette(Ui ui, const World& world, Tile tile) {
     return ui;
 }
 
-static Controls dragBelt(Controls controls, Tile tile, Kind kind) {
+static Controls dragStroke(Controls controls, Tile tile, Kind kind) {
     if (!controls.drag.lastBuild || *controls.drag.lastBuild == tile) {
         return controls;
     }
@@ -181,7 +181,7 @@ static Controls buildAction(Controls controls, Tile tile) {
     if (item.kind != Kind::Path && item.kind != Kind::Wall) {
         return controls;
     }
-    return dragBelt(std::move(controls), tile, item.kind);
+    return dragStroke(std::move(controls), tile, item.kind);
 }
 
 static Controls removeAction(Controls controls, Tile tile) {

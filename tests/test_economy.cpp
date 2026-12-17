@@ -73,13 +73,14 @@ TEST_CASE("placing a structure costs essence and fails when it is unaffordable")
     CHECK(world.essence == costOf(Kind::Path));
 }
 
-TEST_CASE("re-pointing a path is free") {
+TEST_CASE("placing a connector on a connector is free and changes nothing") {
     World world = openGround();
     world.essence = costOf(Kind::Path);
     world = placeAt(std::move(world), {1, 1}, Kind::Path);
     CHECK(world.essence == 0);
     world = step(std::move(world), Input{{}, {Placement{{1, 1}, Kind::Path, Dir::South, 0}}});
-    CHECK(structureAt(world, {1, 1})->dir == Dir::South);
+    CHECK(world.essence == 0);
+    CHECK(structureAt(world, {1, 1})->dir == Dir::East);
 }
 
 TEST_CASE("removing refunds half the cost, destruction refunds nothing") {
@@ -106,13 +107,15 @@ TEST_CASE("the heart cannot be removed or built") {
     CHECK(!canPlace(world, Placement{{4, 4}, Kind::Heart}));
 }
 
-TEST_CASE("the heart no longer eats orbs or pays essence") {
+TEST_CASE("the heart takes no orbs and pays no essence") {
     World world = withHeart(openGround(), {3, 3});
+    world = withStructure(std::move(world), {2, 3}, Kind::Infuser, Element::Fire);
     world.essence = 0;
-    world.structures.at({3, 3}).inputs = {{Element::Fire, 4}, {Element::Water, 4}};
+    world.structures.at({2, 3}).outputs = {{Element::Fire, 4}};
     world = runFor(std::move(world), 200);
     CHECK(world.essence == 0);
     CHECK(structureAt(world, {3, 3})->inputs.empty());
+    CHECK(structureAt(world, {2, 3})->outputs.size() == 1);
 }
 
 TEST_CASE("research unlocks kinds level by level") {
@@ -397,8 +400,9 @@ TEST_CASE("a condenser turns three orbs of a tier into one of the next tier") {
     CHECK(condenser->inputs == std::vector<Orb>{{Element::Fire, 4}});
 }
 
-TEST_CASE("a processor hands its output to a path leading away") {
+TEST_CASE("a processor hands its output to a connector leading to a consumer") {
     World world = withStructure(openGround(), {2, 2}, Kind::Infuser, Element::Air);
+    world = withStructure(std::move(world), {4, 2}, Kind::Tower);
     world.structures.at({2, 2}).inputs = {{Element::Raw, 4}};
     world.structures[{3, 2}] = Structure{Kind::Path, Dir::East, 0, 20.0F};
     world = runFor(std::move(world), 3);

@@ -177,12 +177,31 @@ static bool inRange(const TileRange& range, Tile tile) {
            tile.row <= range.maxRow;
 }
 
-static void drawStructures(const World& world, const TileRange& range, float time) {
-    for (const auto& [tile, structure] : world.structures) {
-        if (structure.kind == Kind::Path && inRange(range, tile)) {
-            drawBelt(world, tile, structure, time);
+static void drawConnectors(const World& world, const FlowTopology& topology, const TileRange& range,
+                           float time) {
+    const FlowRoutes routes = flowRoutes(world, topology);
+    for (std::size_t i = 0; i < topology.tiles.size(); ++i) {
+        if (inRange(range, topology.tiles[i])) {
+            const ConnectorView view{routes.links[i], routes.exits[i], routes.spill[i]};
+            drawConnector(world, topology.tiles[i], view, time);
         }
     }
+}
+
+static void drawBridges(const World& world, const FlowTopology& topology, const TileRange& range,
+                        float time) {
+    for (const Link& link : activeLinks(world, topology)) {
+        const bool direct = world.structures.at(link.from).kind != Kind::Path &&
+                            world.structures.at(link.to).kind != Kind::Path;
+        if (direct && inRange(range, link.from)) {
+            drawBridge(link, time);
+        }
+    }
+}
+
+static void drawStructures(const World& world, const TileRange& range, float time) {
+    const auto topology = flowTopology(world);
+    drawConnectors(world, *topology, range, time);
     drawOrbs(world, range);
     for (const auto& [tile, structure] : world.structures) {
         if (structure.kind != Kind::Path && structure.kind != Kind::Heart && inRange(range, tile)) {
@@ -193,6 +212,7 @@ static void drawStructures(const World& world, const TileRange& range, float tim
     if (heart && inRange(range, *heart)) {
         drawStructure(world, *heart, world.structures.at(*heart), time);
     }
+    drawBridges(world, *topology, range, time);
 }
 
 static void drawRanges(const World& world, const TileRange& range, float time) {

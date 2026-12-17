@@ -6,13 +6,15 @@
 
 namespace ley {
 
-static void beltIcon(Vector2 center, float size, Color color, float facing) {
-    DrawLineEx(polar(center, facing, -size), polar(center, facing, size), size * 0.75F,
-               fade(color, 0.3F));
-    for (const float offset : {-0.25F, 0.45F}) {
-        drawChevron(polar(center, facing, size * offset), facing, size * 0.4F,
-                    std::max(1.5F, size * 0.14F), color);
+static void conduitIcon(Vector2 center, float size, Color color) {
+    const float thick = std::max(2.0F, size * 0.34F);
+    for (const Dir dir : {Dir::East, Dir::West, Dir::South}) {
+        const Vector2 tip = polar(center, dirAngle(dir), size * 0.95F);
+        DrawLineEx(center, tip, thick, fade(color, 0.45F));
+        DrawLineEx(center, tip, std::max(1.0F, thick * 0.35F), color);
     }
+    DrawPoly(center, 4, size * 0.45F, 45.0F, color);
+    DrawPoly(center, 4, size * 0.22F, 45.0F, WHITE);
 }
 
 static void wellIcon(Vector2 center, float size, Color color) {
@@ -77,7 +79,7 @@ void drawKindIconFacing(Kind kind, Vector2 center, float size, Color color, Dir 
     const float angle = dirAngle(facing);
     switch (kind) {
     case Kind::Path:
-        beltIcon(center, size, color, angle);
+        conduitIcon(center, size, color);
         break;
     case Kind::Well:
         wellIcon(center, size, color);

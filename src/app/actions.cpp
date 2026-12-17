@@ -35,36 +35,24 @@ std::vector<Tile> tileLine(Tile from, Tile to) {
     return tiles;
 }
 
-static Dir stepDir(Tile from, Tile to) {
-    const auto found =
-        std::ranges::find_if(allDirs, [from, to](Dir dir) { return neighbor(from, dir) == to; });
-    return *found;
-}
-
-Stroke beltStroke(Tile from, Tile to, Dir dir) {
-    Stroke stroke{{}, dir};
-    Tile previous = from;
+static Stroke lineStroke(Kind kind, Tile from, Tile to, Dir dir) {
+    Stroke stroke{{{from, kind, dir, 0}}, dir};
     for (const Tile tile : tileLine(from, to)) {
-        stroke.dir = stepDir(previous, tile);
-        stroke.place.push_back({previous, Kind::Path, stroke.dir, 0});
-        previous = tile;
-    }
-    if (previous != from) {
-        stroke.place.push_back({previous, Kind::Path, stroke.dir, 0});
+        stroke.place.push_back({tile, kind, dir, 0});
     }
     return stroke;
+}
+
+Stroke connectorStroke(Tile from, Tile to, Dir dir) {
+    return lineStroke(Kind::Path, from, to, dir);
 }
 
 Stroke wallStroke(Tile from, Tile to, Dir dir) {
-    Stroke stroke{{{from, Kind::Wall, dir, 0}}, dir};
-    for (const Tile tile : tileLine(from, to)) {
-        stroke.place.push_back({tile, Kind::Wall, dir, 0});
-    }
-    return stroke;
+    return lineStroke(Kind::Wall, from, to, dir);
 }
 
 Stroke strokeOf(Kind kind, Tile from, Tile to, Dir dir) {
-    return kind == Kind::Wall ? wallStroke(from, to, dir) : beltStroke(from, to, dir);
+    return lineStroke(kind, from, to, dir);
 }
 
 template <typename Item>

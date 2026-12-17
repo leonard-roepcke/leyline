@@ -45,7 +45,8 @@ static World placeStructure(World world, const Placement& placement) {
     structure.hp = structureMaxHp(placement.kind);
     structure.tint = placement.kind == Kind::Infuser ? placement.element : Element::Raw;
     const auto existing = world.structures.find(placement.tile);
-    if (existing != world.structures.end() && existing->second.dir == placement.dir) {
+    if (existing != world.structures.end() &&
+        (existing->second.dir == placement.dir || existing->second.kind == Kind::Path)) {
         return world;
     }
     world.essence -= placementCost(world, placement);
@@ -210,7 +211,6 @@ World step(World world, const Input& input) {
     }
     world = applyInput(std::move(world), input);
     world = discoverRelics(std::move(world));
-    world = produceWells(std::move(world));
     world = runWells(std::move(world));
     world = moveOrbs(std::move(world));
     world = runGlyphs(std::move(world));

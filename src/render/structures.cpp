@@ -28,7 +28,7 @@ void drawStructure(const World& world, Tile tile, const Structure& structure, fl
     const Vector2 center = toPx(tileCenter(tile));
     switch (structure.kind) {
     case Kind::Path:
-        drawBelt(world, tile, structure, time);
+        drawConnector(world, tile, ConnectorView{0x0F, 0, 0}, time);
         break;
     case Kind::Well:
         drawWell(world, tile, structure, time);

@@ -77,6 +77,8 @@ struct MovingOrb {
     Orb orb;
     Tile tile;
     float progress = 0;
+    std::optional<Dir> from;
+    std::optional<Dir> heading;
     bool operator==(const MovingOrb&) const = default;
 };
 

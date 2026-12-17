@@ -1,8 +1,8 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
-#include <set>
 
+#include "core/connectors.hpp"
 #include "core/systems.hpp"
 
 namespace ley {
@@ -14,6 +14,9 @@ int inputCapacity(Kind kind) {
     switch (kind) {
     case Kind::Path:
     case Kind::Well:
+    case Kind::Wall:
+    case Kind::Heart:
+    case Kind::Pylon:
         return 0;
     case Kind::Glyph:
         return 4;
@@ -22,50 +25,47 @@ int inputCapacity(Kind kind) {
     }
 }
 
-static std::set<Tile> occupiedTiles(const World& world) {
-    std::set<Tile> occupied;
+using Occupancy = std::vector<bool>;
+
+static Occupancy occupancy(const World& world, const FlowTopology& topology) {
+    Occupancy occupied(topology.tiles.size(), false);
     for (const MovingOrb& moving : world.orbs) {
-        occupied.insert(moving.tile);
+        const int index = connectorIndex(topology, moving.tile);
+        if (index >= 0) {
+            occupied[static_cast<std::size_t>(index)] = true;
+        }
     }
     return occupied;
 }
 
-static bool pathLeadsAway(const World& world, Tile from, Dir dir) {
-    const Structure* target = structureAt(world, neighbor(from, dir));
-    return target != nullptr && target->kind == Kind::Path && target->dir == dir;
-}
-
-static bool isConsumer(Kind kind) {
-    return kind == Kind::Tower || kind == Kind::Beacon || kind == Kind::Grower ||
-           kind == Kind::Portal || kind == Kind::Heart;
-}
-
-static bool feedConsumerInplace(World& world, Tile target, const Orb& orb) {
-    const auto found = world.structures.find(target);
-    if (found == world.structures.end() || !isConsumer(found->second.kind)) {
-        return false;
+static bool deliverInplace(World& world, const FlowTopology& topology, Occupancy& occupied,
+                           const Orb& orb, Tile from, Dir dir) {
+    const Tile target = neighbor(from, dir);
+    const int connector = connectorIndex(topology, target);
+    if (connector >= 0) {
+        if (occupied[static_cast<std::size_t>(connector)]) {
+            return false;
+        }
+        world.orbs.push_back({orb, target, 0.0F, opposite(dir), std::nullopt});
+        occupied[static_cast<std::size_t>(connector)] = true;
+        return true;
     }
-    Structure& consumer = found->second;
-    if (static_cast<int>(consumer.inputs.size()) >= inputCapacity(consumer.kind)) {
+    Structure& consumer = world.structures.at(target);
+    if (!hasRoom(consumer)) {
         return false;
     }
     consumer.inputs.push_back(orb);
     return true;
 }
 
-static void emitInplace(World& world, Tile tile, std::set<Tile>& occupied) {
+static void emitInplace(World& world, const FlowTopology& topology, Occupancy& occupied,
+                        Tile tile) {
     Structure& source = world.structures.at(tile);
     for (int attempt = 0; attempt < 4 && !source.outputs.empty(); ++attempt) {
         const Dir dir = allDirs[(source.robin + attempt) % 4];
-        const Tile target = neighbor(tile, dir);
-        const Orb orb = source.outputs.front();
-        const bool onPath = pathLeadsAway(world, tile, dir) && !occupied.contains(target);
-        if (!onPath && !feedConsumerInplace(world, target, orb)) {
+        if (!canFeed(world, topology, tile, neighbor(tile, dir)) ||
+            !deliverInplace(world, topology, occupied, source.outputs.front(), tile, dir)) {
             continue;
-        }
-        if (onPath) {
-            world.orbs.push_back({orb, target, 0.0F});
-            occupied.insert(target);
         }
         source.outputs.erase(source.outputs.begin());
         source.robin = (source.robin + attempt + 1) % 4;
@@ -74,57 +74,148 @@ static void emitInplace(World& world, Tile tile, std::set<Tile>& occupied) {
 }
 
 World runWells(World world) {
-    std::set<Tile> occupied = occupiedTiles(world);
+    const auto shared = flowTopology(world);
+    const FlowTopology& topology = *shared;
+    Occupancy occupied = occupancy(world, topology);
     for (auto& [tile, structure] : world.structures) {
         if (structure.kind != Kind::Well) {
             continue;
         }
         structure.timer -= 1;
         if (structure.timer <= 0 && structure.outputs.size() < 2) {
-            const int produced = static_cast<int>(structure.energy);
-            structure.outputs.push_back({wellElement(world, tile, produced), 4});
-            structure.energy = static_cast<float>((produced + 1) % 2);
+            structure.outputs.push_back(wellOrb(world, tile));
             structure.timer = wellPeriodAt(world, tile);
         }
-        emitInplace(world, tile, occupied);
+        emitInplace(world, topology, occupied, tile);
     }
     return world;
 }
 
+World emitOutputs(World world, Kind kind) {
+    const auto shared = flowTopology(world);
+    const FlowTopology& topology = *shared;
+    Occupancy occupied = occupancy(world, topology);
+    for (auto& [tile, structure] : world.structures) {
+        if (structure.kind == kind && !structure.outputs.empty()) {
+            emitInplace(world, topology, occupied, tile);
+        }
+    }
+    return world;
+}
+
+struct Network {
+    const FlowTopology& topology;
+    const FlowRoutes& routes;
+};
+
+static bool targetFree(const World& world, const Network& net, const Occupancy& occupied, Tile tile,
+                       Dir dir) {
+    const Tile target = neighbor(tile, dir);
+    const int connector = connectorIndex(net.topology, target);
+    if (connector >= 0) {
+        return !occupied[static_cast<std::size_t>(connector)];
+    }
+    const Structure* structure = structureAt(world, target);
+    return structure != nullptr && hasRoom(*structure);
+}
+
+struct Pass {
+    std::uint8_t mask = 0;
+    bool allowBack = false;
+};
+
+static std::optional<Dir> chooseExit(const World& world, const Network& net,
+                                     const Occupancy& occupied, const MovingOrb& moving) {
+    const auto index = static_cast<std::size_t>(connectorIndex(net.topology, moving.tile));
+    const int robin = world.structures.at(moving.tile).robin;
+    const Pass passes[] = {{net.routes.exits[index], false},
+                           {net.routes.spill[index], false},
+                           {net.routes.exits[index], true}};
+    for (const Pass& pass : passes) {
+        for (int i = 0; i < 4; ++i) {
+            const Dir dir = allDirs[(robin + i) % 4];
+            const bool usable =
+                (pass.mask & dirBit(dir)) != 0 && (pass.allowBack || moving.from != dir);
+            if (usable && targetFree(world, net, occupied, moving.tile, dir)) {
+                return dir;
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+static bool headInplace(World& world, const Network& net, const Occupancy& occupied,
+                        MovingOrb& moving) {
+    const auto index = static_cast<std::size_t>(connectorIndex(net.topology, moving.tile));
+    if (moving.heading && (net.routes.spill[index] & dirBit(*moving.heading)) != 0) {
+        return true;
+    }
+    moving.heading = chooseExit(world, net, occupied, moving);
+    if (moving.heading) {
+        world.structures.at(moving.tile).robin = (static_cast<int>(*moving.heading) + 1) % 4;
+    }
+    return moving.heading.has_value();
+}
+
 enum class Advance : std::uint8_t { Stay, Moved, Absorbed };
 
-static Advance advanceInplace(World& world, MovingOrb& moving, std::set<Tile>& occupied) {
-    const Structure* current = structureAt(world, moving.tile);
-    if (current == nullptr || current->kind != Kind::Path) {
-        return Advance::Stay;
-    }
-    const Dir dir = current->dir;
-    const Tile target = neighbor(moving.tile, dir);
-    const auto found = world.structures.find(target);
-    if (found == world.structures.end()) {
-        return Advance::Stay;
-    }
-    Structure& next = found->second;
-    if (next.kind == Kind::Path) {
-        if (next.dir == opposite(dir) || occupied.contains(target)) {
-            return Advance::Stay;
-        }
-        occupied.erase(moving.tile);
-        occupied.insert(target);
+static Advance crossInplace(World& world, const Network& net, Occupancy& occupied,
+                            MovingOrb& moving) {
+    const Tile target = neighbor(moving.tile, *moving.heading);
+    const auto here = static_cast<std::size_t>(connectorIndex(net.topology, moving.tile));
+    const int connector = connectorIndex(net.topology, target);
+    if (connector >= 0) {
+        occupied[here] = false;
+        occupied[static_cast<std::size_t>(connector)] = true;
         moving.tile = target;
         moving.progress -= 1.0F;
+        moving.from = opposite(*moving.heading);
+        moving.heading.reset();
         return Advance::Moved;
     }
-    if (static_cast<int>(next.inputs.size()) >= inputCapacity(next.kind)) {
-        return Advance::Stay;
-    }
-    next.inputs.push_back(moving.orb);
-    occupied.erase(moving.tile);
+    world.structures.at(target).inputs.push_back(moving.orb);
+    occupied[here] = false;
     return Advance::Absorbed;
 }
 
+static Advance arriveInplace(World& world, const Network& net, Occupancy& occupied,
+                             MovingOrb& moving) {
+    if (targetFree(world, net, occupied, moving.tile, *moving.heading)) {
+        return crossInplace(world, net, occupied, moving);
+    }
+    const std::optional<Dir> detour = chooseExit(world, net, occupied, moving);
+    if (detour && detour != moving.heading) {
+        moving.heading = detour;
+        world.structures.at(moving.tile).robin = (static_cast<int>(*detour) + 1) % 4;
+        moving.progress = 0.5F;
+        return Advance::Stay;
+    }
+    moving.progress = 1.0F;
+    return Advance::Stay;
+}
+
+static Advance advanceInplace(World& world, const Network& net, Occupancy& occupied,
+                              MovingOrb& moving) {
+    if (connectorIndex(net.topology, moving.tile) < 0) {
+        return Advance::Stay;
+    }
+    moving.progress += orbSpeed;
+    if (moving.progress < 0.5F) {
+        return Advance::Stay;
+    }
+    if (!headInplace(world, net, occupied, moving)) {
+        moving.progress = 0.5F;
+        return Advance::Stay;
+    }
+    return moving.progress < 1.0F ? Advance::Stay : arriveInplace(world, net, occupied, moving);
+}
+
 World moveOrbs(World world) {
-    std::set<Tile> occupied = occupiedTiles(world);
+    const auto shared = flowTopology(world);
+    const FlowTopology& topology = *shared;
+    const FlowRoutes routes = flowRoutes(world, topology);
+    const Network net{topology, routes};
+    Occupancy occupied = occupancy(world, topology);
     std::vector<std::size_t> order(world.orbs.size());
     std::iota(order.begin(), order.end(), std::size_t{0});
     std::ranges::stable_sort(order, [&world](std::size_t left, std::size_t right) {
@@ -132,16 +223,8 @@ World moveOrbs(World world) {
     });
     std::vector<bool> absorbed(world.orbs.size(), false);
     for (const std::size_t index : order) {
-        MovingOrb& moving = world.orbs[index];
-        moving.progress += orbSpeed;
-        if (moving.progress < 1.0F) {
-            continue;
-        }
-        const Advance result = advanceInplace(world, moving, occupied);
-        absorbed[index] = result == Advance::Absorbed;
-        if (result == Advance::Stay) {
-            moving.progress = 1.0F;
-        }
+        absorbed[index] =
+            advanceInplace(world, net, occupied, world.orbs[index]) == Advance::Absorbed;
     }
     std::vector<MovingOrb> kept;
     for (std::size_t i = 0; i < world.orbs.size(); ++i) {
@@ -177,14 +260,16 @@ static Structure processGlyph(Structure glyph, const Recipe& recipe) {
 }
 
 World runGlyphs(World world) {
-    std::set<Tile> occupied = occupiedTiles(world);
+    const auto shared = flowTopology(world);
+    const FlowTopology& topology = *shared;
+    Occupancy occupied = occupancy(world, topology);
     for (auto& [tile, structure] : world.structures) {
         if (structure.kind != Kind::Glyph) {
             continue;
         }
         const auto slot = static_cast<std::size_t>(std::clamp(structure.slot, 0, glyphSlots - 1));
         structure = processGlyph(std::move(structure), world.recipes[slot]);
-        emitInplace(world, tile, occupied);
+        emitInplace(world, topology, occupied, tile);
     }
     return world;
 }

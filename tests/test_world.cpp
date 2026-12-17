@@ -58,8 +58,16 @@ TEST_CASE("cannot build in darkness") {
     CHECK(structureAt(world, {11, 11}) == nullptr);
 }
 
-TEST_CASE("orbs back up at the end of a path") {
-    const World world = run(wellLine(3), 600);
+static World fill(World world, Tile tile, int count) {
+    world.structures.at(tile).inputs.assign(static_cast<std::size_t>(count), Orb{Element::Raw, 1});
+    return world;
+}
+
+TEST_CASE("orbs back up along connectors when every consumer is full") {
+    World world = place(wellLine(3), {4, 0}, Kind::Tower);
+    world = fill(std::move(world), {4, 0}, inputCapacity(Kind::Tower));
+    world = run(std::move(world), 600);
+    CHECK(structureAt(world, {4, 0})->inputs.size() == 6);
     CHECK(world.orbs.size() == 3);
     std::set<Tile> tiles;
     for (const MovingOrb& moving : world.orbs) {
@@ -81,6 +89,8 @@ TEST_CASE("glyph applies its recipe") {
     world = place(std::move(world), {2, 0}, Kind::Glyph, Dir::East, 1);
     world = place(std::move(world), {3, 0}, Kind::Path);
     world = place(std::move(world), {4, 0}, Kind::Path);
+    world.structures[{5, 0}] = Structure{Kind::Tower, Dir::East, 0, structureMaxHp(Kind::Tower)};
+    world = fill(std::move(world), {5, 0}, inputCapacity(Kind::Tower));
     world = run(std::move(world), 300);
     REQUIRE(!world.orbs.empty());
     bool sawFire = false;
@@ -139,7 +149,8 @@ TEST_CASE("simulation is deterministic") {
 }
 
 TEST_CASE("save round trip") {
-    World world = run(wellLine(3), 120);
+    World world = run(place(wellLine(3), {4, 0}, Kind::Beacon), 120);
+    REQUIRE(!world.orbs.empty());
     world.creatures.push_back({{5.0F, 5.0F}, 3.0F, 9.0F, 2});
     const std::optional<World> loaded = deserialize(serialize(world));
     REQUIRE(loaded.has_value());

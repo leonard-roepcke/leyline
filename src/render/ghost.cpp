@@ -58,9 +58,6 @@ static void drawArea(const Placement& placement, Vector2 center, float time, Col
     case Kind::Portal:
         drawFlowLine(center, dirAngle(placement.dir), 10.0F, time, color);
         break;
-    case Kind::Path:
-        drawFlowLine(center, dirAngle(placement.dir), 1.5F, time, color);
-        break;
     default:
         break;
     }

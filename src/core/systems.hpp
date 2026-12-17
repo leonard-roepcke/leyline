@@ -6,10 +6,10 @@ namespace ley {
 
 World applyInput(World world, const Input& input);
 World discoverRelics(World world);
-World produceWells(World world);
 World runWells(World world);
 World moveOrbs(World world);
 World runGlyphs(World world);
+World emitOutputs(World world, Kind kind);
 World runProcessors(World world);
 World runConsumers(World world);
 World runMints(World world);

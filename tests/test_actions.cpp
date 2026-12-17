@@ -46,26 +46,24 @@ TEST_CASE("tile line is 4-connected and ends at the target") {
     CHECK(tileLine(from, from).empty());
 }
 
-TEST_CASE("belt stroke fills skipped tiles and points along the drag") {
-    const Stroke stroke = beltStroke({0, 0}, {3, 0}, Dir::North);
+TEST_CASE("connector stroke fills skipped tiles from start to end") {
+    const Stroke stroke = connectorStroke({0, 0}, {3, 0}, Dir::North);
     REQUIRE(stroke.place.size() == 4);
     for (int i = 0; i < 4; ++i) {
         CHECK(stroke.place[static_cast<std::size_t>(i)].tile == Tile{i, 0});
-        CHECK(stroke.place[static_cast<std::size_t>(i)].dir == Dir::East);
         CHECK(stroke.place[static_cast<std::size_t>(i)].kind == Kind::Path);
     }
-    CHECK(stroke.dir == Dir::East);
 }
 
-TEST_CASE("belt stroke re-points the corner tile toward the new tile") {
-    World world = step(openWorld(), placing({0, 0}));
-    world = step(std::move(world), Input{{}, beltStroke({0, 0}, {1, 0}, Dir::East).place, {}, {}});
-    const Stroke turn = beltStroke({1, 0}, {1, 1}, Dir::East);
-    CHECK(turn.dir == Dir::South);
-    world = step(std::move(world), Input{{}, turn.place, {}, {}});
-    CHECK(structureAt(world, {0, 0})->dir == Dir::East);
-    CHECK(structureAt(world, {1, 0})->dir == Dir::South);
-    CHECK(structureAt(world, {1, 1})->dir == Dir::South);
+TEST_CASE("drawing connectors over connectors keeps them and costs nothing") {
+    World world = openWorld();
+    world.essence = 1000;
+    world = step(std::move(world), Input{{}, connectorStroke({0, 0}, {2, 0}, Dir::East).place});
+    const int essence = world.essence;
+    world = step(std::move(world), Input{{}, connectorStroke({0, 0}, {2, 0}, Dir::South).place});
+    CHECK(world.essence == essence);
+    CHECK(world.events.empty());
+    CHECK(structureAt(world, {1, 0})->kind == Kind::Path);
 }
 
 TEST_CASE("actions from frames without a tick are kept until the next tick") {

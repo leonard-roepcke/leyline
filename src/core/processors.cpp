@@ -1,64 +1,8 @@
 #include <algorithm>
-#include <set>
 
 #include "core/systems.hpp"
 
 namespace ley {
-
-static bool acceptsOrbs(Kind kind) {
-    using enum Kind;
-    return kind == Tower || kind == Beacon || kind == Grower || kind == Portal || kind == Mint ||
-           kind == Lab || kind == Infuser || kind == Combiner || kind == Condenser;
-}
-
-static bool feedInplace(World& world, Tile target, const Orb& orb) {
-    const auto found = world.structures.find(target);
-    if (found == world.structures.end() || !acceptsOrbs(found->second.kind)) {
-        return false;
-    }
-    Structure& consumer = found->second;
-    if (static_cast<int>(consumer.inputs.size()) >= inputCapacity(consumer.kind)) {
-        return false;
-    }
-    consumer.inputs.push_back(orb);
-    return true;
-}
-
-static bool pathAway(const World& world, Tile from, Dir dir) {
-    const Structure* target = structureAt(world, neighbor(from, dir));
-    return target != nullptr && target->kind == Kind::Path && target->dir == dir;
-}
-
-static void emitOutputInplace(World& world, Tile tile, std::set<Tile>& occupied) {
-    Structure& source = world.structures.at(tile);
-    for (int attempt = 0; attempt < 4 && !source.outputs.empty(); ++attempt) {
-        const Dir dir = allDirs[(source.robin + attempt) % 4];
-        const Tile target = neighbor(tile, dir);
-        const Orb orb = source.outputs.front();
-        const bool onPath = pathAway(world, tile, dir) && !occupied.contains(target);
-        if (!onPath && !feedInplace(world, target, orb)) {
-            continue;
-        }
-        if (onPath) {
-            world.orbs.push_back({orb, target, 0.0F});
-            occupied.insert(target);
-        }
-        source.outputs.erase(source.outputs.begin());
-        source.robin = (source.robin + attempt + 1) % 4;
-        return;
-    }
-}
-
-World produceWells(World world) {
-    for (auto& [tile, structure] : world.structures) {
-        if (structure.kind != Kind::Well || structure.timer > 1 || structure.outputs.size() >= 2) {
-            continue;
-        }
-        structure.outputs.push_back(wellOrb(world, tile));
-        structure.timer = wellPeriodAt(world, tile) + 1;
-    }
-    return world;
-}
 
 static Structure infuse(Structure infuser) {
     const Orb orb = infuser.inputs.front();
@@ -158,18 +102,18 @@ static Structure process(Structure structure) {
     return structure;
 }
 
+static bool processes(Kind kind) {
+    return kind == Kind::Infuser || kind == Kind::Combiner || kind == Kind::Condenser;
+}
+
 World runProcessors(World world) {
-    std::set<Tile> occupied;
-    for (const MovingOrb& moving : world.orbs) {
-        occupied.insert(moving.tile);
-    }
     for (auto& [tile, structure] : world.structures) {
-        const Kind kind = structure.kind;
-        if (kind != Kind::Infuser && kind != Kind::Combiner && kind != Kind::Condenser) {
-            continue;
+        if (processes(structure.kind)) {
+            structure = process(std::move(structure));
         }
-        structure = process(std::move(structure));
-        emitOutputInplace(world, tile, occupied);
+    }
+    for (const Kind kind : {Kind::Infuser, Kind::Combiner, Kind::Condenser}) {
+        world = emitOutputs(std::move(world), kind);
     }
     return world;
 }
