@@ -372,8 +372,8 @@ static Playtest playEarlyGame(std::uint64_t seed) {
 TEST_CASE("early game playtest: a well into the heart and one tower thrive") {
     for (const std::uint64_t seed : {1U, 2U, 3U, 5U, 8U, 13U}) {
         const Playtest play = playEarlyGame(seed);
-        MESSAGE("seed " << seed << " level tick " << play.firstLevelTick << " essence "
-                        << play.world.essence << " level " << play.world.heartLevel);
+        INFO("seed " << seed << " level tick " << play.firstLevelTick << " essence "
+                     << play.world.essence << " level " << play.world.heartLevel);
         CHECK(play.world.wave == 2);
         CHECK(!play.heartLost);
         CHECK(play.firstLevelTick > 0);
